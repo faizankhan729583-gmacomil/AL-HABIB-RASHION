@@ -66,7 +66,14 @@ function App() {
     const {data,error} = await supabase
       .from('admin_users').select('user_id')
       .eq('user_id',session.user.id).maybeSingle();
-    setAdmin(!error && !!data);
+    if (error || !data) {
+      setAdmin(false);
+      setMessage(error ? error.message : 'Admin permission not found');
+      return;
+    }
+    setAdmin(true);
+    setPage('admin');
+    await loadAdminData();
   }
 
   async function login(e) {
@@ -74,7 +81,12 @@ function App() {
     const {error} = await supabase.auth.signInWithPassword({
       email,password
     });
-    setMessage(error ? error.message : 'Login successful');
+    if (error) {
+      setMessage(error.message);
+      return;
+    }
+    setMessage('Login successful');
+    setPage('admin');
   }
 
   async function logout() {
