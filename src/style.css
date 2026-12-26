@@ -43,3 +43,131 @@ footer{text-align:center;padding:25px;color:#64748b;font-size:13px}
 .detail img{width:100%;max-width:400px;height:280px;object-fit:contain;display:block;margin:20px auto}
 .cart-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid #eee;flex-wrap:wrap}
 @media(max-width:600px){.head-actions{width:100%}.head-actions button{flex:1}.category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.category-card{padding:16px 8px;min-height:125px}.cart-row{font-size:14px}}
+
+/* AL HABIB STORE - New shopping experience */
+.mode-choices{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:16px;
+  margin:25px 0;
+}
+.mode-choices button{
+  min-height:100px;
+  background:white;
+  color:#075b48;
+  border:2px solid #dcebe5;
+  border-radius:17px;
+  font-size:19px;
+  box-shadow:0 5px 18px #14213d0b;
+}
+.mode-choices button.mode-active{
+  background:#075b48;
+  color:white;
+  border-color:#075b48;
+}
+.section-heading{
+  margin:25px 0 15px;
+}
+.section-heading h2{margin:12px 0}
+.section-heading p{color:#718096}
+.package-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+  gap:18px;
+  margin:20px 0;
+}
+.package-card{
+  background:white;
+  border:1px solid #e5eee9;
+  border-radius:18px;
+  padding:22px;
+  box-shadow:0 5px 22px #14213d0b;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+.package-icon{font-size:40px}
+.package-card h3{margin:0;color:#075b48}
+.package-card p{color:#718096;margin:0}
+.package-card ul{
+  padding-left:20px;
+  color:#46545e;
+  line-height:1.8;
+  flex:1;
+}
+.customize-card{
+  background:#f0faf5;
+  border:2px dashed #80b9a2;
+}
+.product-card{
+  cursor:default;
+  transition:transform .2s,box-shadow .2s;
+}
+.product-card:hover{transform:translateY(-3px)}
+.product-card img{height:170px}
+.product-card .brand-name{
+  min-height:0;
+  color:#64748b;
+  font-size:12px;
+}
+.product-card .qty{
+  justify-content:space-between;
+  margin-top:auto;
+}
+.product-card .qty button{
+  min-width:42px;
+  font-size:19px;
+}
+.package-admin-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:9px 0;
+  border-bottom:1px solid #edf0f2;
+}
+.package-admin-row span{font-weight:600}
+.package-admin-row input{
+  width:90px!important;
+  text-align:center;
+}
+.admin-actions{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.admin-actions button{
+  background:#e5f5ef;
+  color:#075b48;
+}
+.sticky-cart{
+  position:sticky;
+  bottom:10px;
+  z-index:5;
+  box-shadow:0 5px 20px #14213d25;
+}
+.admin-link{
+  background:transparent;
+  color:#64748b;
+  text-decoration:underline;
+  font-size:12px;
+}
+.notice{
+  position:fixed;
+  bottom:12px;
+  left:50%;
+  transform:translateX(-50%);
+  background:#075b48;
+  color:white;
+  padding:12px 20px;
+  border-radius:12px;
+  z-index:10;
+  max-width:90%;
+}
+@media(max-width:600px){
+  .mode-choices{gap:9px}
+  .mode-choices button{font-size:15px;min-height:85px;padding:10px}
+  .package-grid{grid-template-columns:1fr}
+  .product-card img{height:125px}
+  .package-admin-row span{font-size:13px}
+}
