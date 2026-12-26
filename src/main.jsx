@@ -27,7 +27,11 @@ function App() {
   const [message,setMessage] = useState('');
   const [editing,setEditing] = useState(null);
   const [newCategory,setNewCategory] = useState('');
-  const [form,setForm] = useState({
+  const [selectedCategory,setSelectedCategory] = useState(null);
+const [selectedProduct,setSelectedProduct] = useState(null);
+const [searchTerm,setSearchTerm] = useState('');
+const [cartOpen,setCartOpen] = useState(false);
+const [form,setForm] = useState({
     name:'',category_id:'',description:'',
     image_url:'',price:0,is_active:true
   });
@@ -367,71 +371,111 @@ function App() {
   return (
     <main className="wrap">
       <header>
-        <div className="brand">AL HABIB STORE</div>
-        <h3>Everything You Need, All in One Place</h3>
-        <p>Presented by IBRAHIM RICE TRADERS</p>
-        <button onClick={()=>setPage('login')}>Admin</button>
+        <div>
+          <div className="brand">AL HABIB STORE</div>
+          <h3>Everything You Need, All in One Place</h3>
+          <p>Presented by IBRAHIM RICE TRADERS</p>
+        </div>
+        <div className="head-actions">
+          <button onClick={()=>{setCartOpen(true);setSelectedProduct(null);}}>🛒 Cart ({Object.values(qty).reduce((a,b)=>a+(Number(b)||0),0)})</button>
+          <button onClick={()=>setPage('login')}>Admin</button>
+        </div>
       </header>
 
       <section className="intro">
         <h1>Welcome to AL HABIB STORE</h1>
-        <p>Grocery • Fashion • Jewellery • Lifestyle</p>
+        <p>Your everyday shopping, made simple.</p>
+        <input className="search" placeholder="🔍 Search products..." value={searchTerm} onChange={e=>setSearchTerm(e.target.value)}/>
       </section>
 
       <section className="form">
-        <h2>Shopping Mode</h2>
+        <h2>Choose Shopping Mode</h2>
         <select value={cartMode} onChange={e=>setCartMode(e.target.value)}>
           <option value="rashan">Rashan Package — Rates Hidden</option>
           <option value="normal">Normal Shopping — Prices Visible</option>
         </select>
       </section>
 
-      <section className="products">
-        {products.map(p=>(
-          <div className="product" key={p.id}>
-            {p.image_url && <img src={p.image_url} alt={p.name}
-              style={{width:'100%',maxHeight:150,objectFit:'contain'}}/>}
-            <div>
+      {cartOpen ? (
+        <section className="form">
+          <button onClick={()=>setCartOpen(false)}>← Continue Shopping</button>
+          <h2>🛒 Your Shopping Cart</h2>
+          {products.filter(p=>(Number(qty[p.id])||0)>0).map(p=>(
+            <div className="cart-row" key={p.id}>
               <b>{p.name}</b>
-              <small>{p.description}</small>
-              {cartMode==='normal' &&
-                <strong>Rs {Number(p.price||0).toLocaleString()}</strong>}
+              <div className="qty">
+                <button onClick={()=>setQty(old=>({...old,[p.id]:Math.max(0,(Number(old[p.id])||0)-1)}))}>−</button>
+                <span>{qty[p.id]}</span>
+                <button onClick={()=>setQty(old=>({...old,[p.id]:(Number(old[p.id])||0)+1}))}>+</button>
+              </div>
+              {cartMode==='normal' && <strong>Rs {(Number(p.price)||0)*(Number(qty[p.id])||0)}</strong>}
             </div>
-            <div className="qty">
-              <button onClick={()=>setQty(old=>({
-                ...old,[p.id]:Math.max(0,(Number(old[p.id])||0)-1)
-              }))}>−</button>
-              <input type="number" min="0"
-                value={qty[p.id]||0}
-                onChange={e=>setQty(old=>({
-                  ...old,[p.id]:Math.max(0,Number(e.target.value)||0)
-                }))}/>
-              <button onClick={()=>setQty(old=>({
-                ...old,[p.id]:(Number(old[p.id])||0)+1
-              }))}>+</button>
-            </div>
+          ))}
+          <h3>Order Details</h3>
+          <input placeholder="Aapka naam" value={name} onChange={e=>setName(e.target.value)}/>
+          <input placeholder="Mobile number" value={mobile} onChange={e=>setMobile(e.target.value)}/>
+          <textarea placeholder="Extra instruction (optional)" value={note} onChange={e=>setNote(e.target.value)}/>
+          <label>WhatsApp contact:</label>
+          <select value={person} onChange={e=>setPerson(e.target.value)}>
+            {contacts.map((c,i)=><option key={c.wa} value={i}>{c.name} — {c.phone}</option>)}
+          </select>
+          <button className="primary" onClick={sendOrder}>Confirm & Share Order on WhatsApp</button>
+        </section>
+      ) : selectedProduct ? (
+        <section className="form detail">
+          <button onClick={()=>setSelectedProduct(null)}>← Back to Products</button>
+          {selectedProduct.image_url && <img src={selectedProduct.image_url} alt={selectedProduct.name}/>}
+          <h1>{selectedProduct.name}</h1>
+          <p>{selectedProduct.description}</p>
+          {cartMode==='normal' && <h2>Rs {Number(selectedProduct.price||0).toLocaleString()}</h2>}
+          <h3>Select Quantity</h3>
+          <div className="qty">
+            <button onClick={()=>setQty(old=>({...old,[selectedProduct.id]:Math.max(0,(Number(old[selectedProduct.id])||0)-1)}))}>−</button>
+            <strong>{qty[selectedProduct.id]||0}</strong>
+            <button onClick={()=>setQty(old=>({...old,[selectedProduct.id]:(Number(old[selectedProduct.id])||0)+1}))}>+</button>
           </div>
-        ))}
-      </section>
-
-      <section className="form">
-        <h2>Order Details</h2>
-        <input placeholder="Aapka naam" value={name}
-          onChange={e=>setName(e.target.value)}/>
-        <input placeholder="Mobile number" value={mobile}
-          onChange={e=>setMobile(e.target.value)}/>
-        <textarea placeholder="Extra instruction (optional)"
-          value={note} onChange={e=>setNote(e.target.value)}/>
-        <label>WhatsApp par order bhejein:</label>
-        <select value={person} onChange={e=>setPerson(e.target.value)}>
-          {contacts.map((c,i)=><option key={c.wa} value={i}>
-            {c.name} — {c.phone}
-          </option>)}
-        </select>
-        <button className="primary" onClick={sendOrder}>
-          Order Share Karein
-        </button>
-      </section>
+          <button className="primary" onClick={()=>{setSelectedProduct(null);setCartOpen(true);}}>Add to Cart / View Cart</button>
+        </section>
+      ) : selectedCategory ? (
+        <>
+          <button onClick={()=>setSelectedCategory(null)}>← All Categories</button>
+          <h2>{selectedCategory.name}</h2>
+          <section className="products">
+            {products.filter(p=>String(p.category_id)===String(selectedCategory.id)&&p.name.toLowerCase().includes(searchTerm.toLowerCase())).map(p=>(
+              <div className="product" key={p.id} onClick={()=>setSelectedProduct(p)}>
+                {p.image_url ? <img src={p.image_url} alt={p.name}/> : <div className="no-image">🛍️</div>}
+                <b>{p.name}</b><small>{p.description}</small>
+                {cartMode==='normal' && <strong>Rs {Number(p.price||0).toLocaleString()}</strong>}
+                <button className="primary">View Product</button>
+              </div>
+            ))}
+          </section>
+        </>
+      ) : (
+        <>
+          <h2>Shop by Category</h2>
+          <section className="category-grid">
+            {categories.map((c,i)=>(
+              <button className="category-card" key={c.id} onClick={()=>setSelectedCategory(c)}>
+                <span>{['🛒','🌾','👗','💍','👟','🧴','🧹','📱','🏠','🧸'][i%10]}</span>
+                <b>{c.name}</b>
+                <small>Explore Collection →</small>
+              </button>
+            ))}
+          </section>
+          <h2>Featured Products</h2>
+          <section className="products">
+            {products.filter(p=>p.name.toLowerCase().includes(searchTerm.toLowerCase())).map(p=>(
+              <div className="product" key={p.id} onClick={()=>setSelectedProduct(p)}>
+                {p.image_url ? <img src={p.image_url} alt={p.name}/> : <div className="no-image">🛍️</div>}
+                <b>{p.name}</b><small>{p.description}</small>
+                {cartMode==='normal' && <strong>Rs {Number(p.price||0).toLocaleString()}</strong>}
+                <button className="primary">View Product</button>
+              </div>
+            ))}
+          </section>
+        </>
+      )}
 
       <footer>
         {contacts.map(c=><p key={c.wa}>{c.name}: {c.phone}</p>)}
