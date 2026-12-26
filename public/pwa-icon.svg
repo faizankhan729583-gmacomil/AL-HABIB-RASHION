@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="100" fill="#075b42"/>
+<path d="M130 190h252l-22 220H152z" fill="#fff"/>
+<path d="M190 190c0-88 132-88 132 0" fill="none" stroke="#fff" stroke-width="25" stroke-linecap="round"/>
+<text x="256" y="300" font-family="Arial,sans-serif" font-size="76" font-weight="bold" text-anchor="middle" fill="#075b42">AH</text>
+<text x="256" y="365" font-family="Arial,sans-serif" font-size="29" font-weight="bold" text-anchor="middle" fill="#075b42">STORE</text>
+</svg>
