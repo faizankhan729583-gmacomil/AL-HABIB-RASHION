@@ -527,10 +527,20 @@ function App() {
     <main className="wrap">
       <header>
         <div><div className="brand">AL HABIB STORE</div><h3>Admin Dashboard</h3></div>
+
         <button onClick={logout}>Logout</button>
       </header>
 
-      <section className="form">
+      <nav className="admin-quick-nav">
+        <button onClick={()=>document.getElementById('admin-product-form')?.scrollIntoView({behavior:'smooth'})}>Add Product</button>
+        <button onClick={()=>document.getElementById('admin-packages')?.scrollIntoView({behavior:'smooth'})}>Rashan Packages</button>
+        <button onClick={()=>document.getElementById('admin-delivery')?.scrollIntoView({behavior:'smooth'})}>Delivery Areas</button>
+        <button onClick={()=>document.getElementById('admin-categories')?.scrollIntoView({behavior:'smooth'})}>Categories</button>
+        <button onClick={()=>document.getElementById('admin-products')?.scrollIntoView({behavior:'smooth'})}>All Products</button>
+        <button onClick={()=>document.getElementById('admin-orders')?.scrollIntoView({behavior:'smooth'})}>Customer Orders</button>
+      </nav>
+
+      <section className="form admin-jump-target" id="admin-product-form">
         <h2>{editing?'Edit Product':'Add New Product'}</h2>
         <form onSubmit={saveProduct}>
           <input placeholder="Product name" required value={productForm.name}
@@ -585,7 +595,7 @@ function App() {
         </form>
       </section>
 
-      <section className="form">
+      <section className="form admin-jump-target" id="admin-packages">
         <h2>Manage Rashan Packages</h2>
         <form onSubmit={savePackage}>
           <input placeholder="Package name (e.g. Family Rashan)" required
@@ -623,7 +633,7 @@ function App() {
         ))}
       </section>
 
-      <section className="form">
+      <section className="form admin-jump-target" id="admin-delivery">
         <h2>Manage Delivery Areas & Charges</h2>
         <form onSubmit={addDeliveryArea}>
           <input placeholder="Area name (e.g. North Nazimabad)"
@@ -652,7 +662,7 @@ function App() {
         {!deliveryAreas.length && <p>Abhi koi delivery area add nahi hua.</p>}
       </section>
 
-      <section className="form">
+      <section className="form admin-jump-target" id="admin-categories">
         <h2>Manage Categories</h2>
         <form onSubmit={addCategory}>
           <input placeholder="New category name" value={newCategory}
@@ -665,7 +675,7 @@ function App() {
         </div>)}
       </section>
 
-      <section className="form">
+      <section className="form admin-jump-target" id="admin-products">
         <h2>All Products ({products.length})</h2>
         {products.map(p=><div className="product" key={p.id}>
           <div><b>{p.name}</b><small>{p.brand_name||''} · {p.description||''} · Rs {p.price}</small></div>
@@ -676,7 +686,7 @@ function App() {
         </div>)}
       </section>
 
-      <section className="form">
+      <section className="form admin-jump-target" id="admin-orders">
         <h2>Customer Orders ({orders.length})</h2>
         {orders.map(o=>{
           const orderItems = Array.isArray(o.items) ? o.items : [];

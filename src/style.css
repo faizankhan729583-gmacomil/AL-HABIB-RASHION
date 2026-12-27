@@ -171,3 +171,48 @@ footer{text-align:center;padding:25px;color:#64748b;font-size:13px}
   .product-card img{height:125px}
   .package-admin-row span{font-size:13px}
 }
+
+
+/* Admin dashboard quick navigation */
+.admin-quick-nav {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
+  margin: 10px 0 18px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  box-shadow: 0 3px 12px rgba(0,0,0,.08);
+}
+.admin-quick-nav button {
+  flex: 1 1 auto;
+  min-width: 115px;
+  padding: 10px 13px;
+  border: 0;
+  border-radius: 8px;
+  background: #173f35;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+.admin-quick-nav button:hover {
+  background: #23634f;
+}
+.admin-jump-target {
+  scroll-margin-top: 100px;
+}
+@media(max-width:600px) {
+  .admin-quick-nav {
+    gap: 6px;
+    padding: 8px;
+  }
+  .admin-quick-nav button {
+    min-width: 105px;
+    font-size: 12px;
+    padding: 9px 6px;
+  }
+}
