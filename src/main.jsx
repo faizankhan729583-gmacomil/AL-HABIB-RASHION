@@ -12,6 +12,27 @@ const emptyProduct = {
   name:'', category_id:'', description:'', brand_name:'',
   image_url:'', price:0, is_active:true
 };
+const AUTO_PRODUCT_IMAGES = {
+  'rooh afza|roohafza|hamdard':
+    'https://www.hamdard.com.pk/upload/product/1669877413174-356.jpg',
+  'tapal|danedar':
+    'https://qnepak.com/product_images/orgsize_984tapal%5B1%5D.png',
+  'fizz up|fizup|fiz up':
+    'https://qnepak.com/product_images/Fizup-Next-Pet-Bottle-1-Liter.webp',
+  'egg|eggs|anday|anda':
+    'https://eggcelent.com.pk/static/98106278bc88c80337026c0fd08a056a/ba2f5/eggs-tray-image-1.png',
+  'bread|dawn':
+    'https://cdn.mafrservices.com/pim-content/PAK/media/product/24608/1764748803/24608_main.jpg?im=Resize%3D376'
+};
+
+function findAutoProductImage(name='') {
+  const n = String(name).toLowerCase();
+  for (const [terms,url] of Object.entries(AUTO_PRODUCT_IMAGES)) {
+    if (terms.split('|').some(term => n.includes(term))) return url;
+  }
+  return '';
+}
+
 
 function App() {
   const [session,setSession] = useState(null);
@@ -24,7 +45,17 @@ function App() {
   const [deliveryAreas,setDeliveryAreas] = useState([]);
   const [newAreaName,setNewAreaName] = useState('');
   const [newAreaCharge,setNewAreaCharge] = useState('');
-  const [qty,setQty] = useState({});
+  const [qty,setQty] = useState(()=>{
+    try {
+      return JSON.parse(localStorage.getItem('alhabib_cart_qty') || '{}');
+    } catch { return {}; }
+  });
+
+  useEffect(()=>{
+    try {
+      localStorage.setItem('alhabib_cart_qty', JSON.stringify(qty));
+    } catch {}
+  },[qty]);
   const [cartMode,setCartMode] = useState('rashan');
   const [person,setPerson] = useState('0');
   const [name,setName] = useState('');
@@ -406,7 +437,16 @@ function App() {
         <h2>{editing?'Edit Product':'Add New Product'}</h2>
         <form onSubmit={saveProduct}>
           <input placeholder="Product name" required value={productForm.name}
-            onChange={e=>setProductForm({...productForm,name:e.target.value})}/>
+            onChange={e=>{
+              const nextName=e.target.value;
+              const autoImage=findAutoProductImage(nextName);
+              const oldWasAuto=Object.values(AUTO_PRODUCT_IMAGES).includes(productForm.image_url);
+              setProductForm({
+                ...productForm,
+                name:nextName,
+                image_url:autoImage || (oldWasAuto ? '' : productForm.image_url)
+              });
+            }}/>
           <select value={productForm.category_id}
             onChange={e=>setProductForm({...productForm,category_id:e.target.value})}>
             <option value="">Select category</option>
