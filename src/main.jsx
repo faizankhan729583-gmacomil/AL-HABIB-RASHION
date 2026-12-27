@@ -12,25 +12,99 @@ const emptyProduct = {
   name:'', category_id:'', description:'', brand_name:'',
   image_url:'', price:0, is_active:true
 };
-const AUTO_PRODUCT_IMAGES = {
-  'rooh afza|roohafza|hamdard':
-    'https://www.hamdard.com.pk/upload/product/1669877413174-356.jpg',
-  'tapal|danedar':
-    'https://alfatah.pk/cdn/shop/files/rn-image_picker_lib_temp_2b319378-0be0-4e42-9d4e-06359ecffb82.jpg?v=1783965110',
-  'fizz up|fizzup|fizup':
-    'https://alfatah.pk/cdn/shop/products/8964001179443_1.jpg?v=1710846846',
-  'egg|eggs|anday|anda':
-    'https://alfatah.pk/cdn/shop/files/NewProject_2_6e60009f-c51b-4fc6-9d61-99365966b0d1.png?v=1789474722',
-  'bread|dawn|roti':
-    'https://alfatah.pk/cdn/shop/files/NewProject_21_c7d994b1-a156-4e24-b3a5-49608f14544d.jpg?v=1716452377'
-};
+
+const PRODUCT_CATALOG = [
+  {
+    aliases:['rooh afza','roohafza'],
+    brand:'Hamdard',
+    image:'https://www.hamdard.com.pk/upload/product/1669877413174-356.jpg',
+    sizes:['250 ml','800 ml','1.5 litre']
+  },
+  {
+    aliases:['tapal danedar','danedar tapal'],
+    brand:'Tapal',
+    image:'https://alfatah.pk/cdn/shop/files/rn-image_picker_lib_temp_2b319378-0be0-4e42-9d4e-06359ecffb82.jpg?v=1783965110',
+    sizes:['95 gm','170 gm','430 gm','900 gm']
+  },
+  {
+    aliases:['fizz up','fizzup','fiz up'],
+    brand:'Fizz Up',
+    image:'https://alfatah.pk/cdn/shop/products/8964001179443_1.jpg?v=1710846846',
+    sizes:['250 ml','345 ml','500 ml','1 litre','1.5 litre']
+  },
+  {
+    aliases:['egg','eggs','anda','anday'],
+    brand:'',
+    image:'https://images.unsplash.com/photo-1518569656558-1f25e69d93d7',
+    sizes:['6 eggs','12 eggs','30 eggs']
+  },
+  {
+    aliases:['bread','plain bread'],
+    brand:'',
+    image:'https://images.unsplash.com/photo-1509440159596-0249088772ff',
+    sizes:['Small','Large','Family pack']
+  },
+  {
+    aliases:['chawal','rice','basmati rice'],
+    brand:'',
+    image:'https://images.unsplash.com/photo-1586201375761-83865001e31c',
+    sizes:['1 kg','2 kg','5 kg','10 kg','25 kg']
+  },
+  {
+    aliases:['daal chana','chana daal','chana dal','daal masoor','masoor daal','masoor dal','daal moong','moong daal','daal mash','mash daal'],
+    brand:'',
+    image:'https://images.unsplash.com/photo-1515543904379-3d757df0b3b5',
+    sizes:['500 gm','1 kg','2 kg','5 kg']
+  },
+  {
+    aliases:['besan'],
+    brand:'',
+    image:'https://images.unsplash.com/photo-1604908176997-125f25cc6f3d',
+    sizes:['500 gm','1 kg','2 kg','5 kg']
+  },
+  {
+    aliases:['cheeni','sugar'],
+    brand:'',
+    image:'https://images.unsplash.com/photo-1581441363689-1f3c3c414635',
+    sizes:['1 kg','2 kg','5 kg','10 kg']
+  },
+  {
+    aliases:['atta','flour'],
+    brand:'',
+    image:'https://images.unsplash.com/photo-1627485937980-221c88ac04f9',
+    sizes:['1 kg','5 kg','10 kg','20 kg']
+  }
+];
+
+const UNIVERSAL_PRODUCT_SIZES = [
+  '50 gm','100 gm','150 gm','200 gm','250 gm','300 gm','400 gm',
+  '500 gm','750 gm','1 kg','2 kg','3 kg','5 kg','10 kg','20 kg','25 kg',
+  '100 ml','200 ml','250 ml','300 ml','345 ml','500 ml','750 ml',
+  '800 ml','1 litre','1.5 litre','2 litre','5 litre',
+  '1 piece','2 pieces','3 pieces','6 pieces','12 pieces',
+  '1 pack','2 packs','3 packs','6 packs','12 packs','Family pack',
+  'Small','Medium','Large','XL','XXL',
+  'Size 6','Size 7','Size 8','Size 9','Size 10',
+  'Custom size'
+];
+
+function normalizeProductName(value='') {
+  return String(value).toLowerCase().trim()
+    .replace(/[^a-z0-9]/g,'');
+}
+
+function getProductInfo(name='') {
+  const normalized = normalizeProductName(name);
+  if (!normalized) return null;
+  return PRODUCT_CATALOG.find(item =>
+    item.aliases.some(alias =>
+      normalizeProductName(alias) === normalized
+    )
+  ) || null;
+}
 
 function findAutoProductImage(name='') {
-  const n = String(name).toLowerCase();
-  for (const [terms,url] of Object.entries(AUTO_PRODUCT_IMAGES)) {
-    if (terms.split('|').some(term => n.includes(term))) return url;
-  }
-  return '';
+  return getProductInfo(name)?.image || '';
 }
 
 
@@ -203,13 +277,36 @@ function App() {
     await loadStore();
   }
 
+  function getCategoryFallbackImage(categoryId, productName='') {
+    const category = categories.find(c => String(c.id) === String(categoryId));
+    const text = ((category?.name || '') + ' ' + productName).toLowerCase();
+
+    let image = 'photo-1542838132-92c53300491e';
+
+    if (/fashion|cloth|garment|shirt|dress|wear|shoe/.test(text)) {
+      image = 'photo-1523381210434-271e8be1f52b';
+    } else if (/jewel|gold|silver|ring|necklace|bracelet/.test(text)) {
+      image = 'photo-1617038220319-276d3cfab638';
+    } else if (/home|kitchen|lifestyle|furniture|decor/.test(text)) {
+      image = 'photo-1600210492486-724fe5c67fb0';
+    } else if (/drink|beverage|juice|water|syrup/.test(text)) {
+      image = 'photo-1544145945-f90425340c7e';
+    }
+
+    return 'https://images.unsplash.com/' + image +
+      '?auto=format&fit=crop&w=800&q=80';
+  }
+
   async function saveProduct(e) {
     e.preventDefault();
+    const info = getProductInfo(productForm.name);
     const data = {
       ...productForm,
+      image_url:productForm.image_url.trim() || info?.image ||
+        getCategoryFallbackImage(productForm.category_id, productForm.name),
       category_id:productForm.category_id ? Number(productForm.category_id) : null,
       price:Number(productForm.price)||0,
-      brand_name:productForm.brand_name.trim() || null
+      brand_name:productForm.brand_name.trim() || info?.brand || null
     };
     const result = editing
       ? await supabase.from('products').update(data).eq('id',editing)
@@ -439,12 +536,16 @@ function App() {
           <input placeholder="Product name" required value={productForm.name}
             onChange={e=>{
               const nextName=e.target.value;
-              const autoImage=findAutoProductImage(nextName);
-              const oldWasAuto=Object.values(AUTO_PRODUCT_IMAGES).includes(productForm.image_url);
+              const info=getProductInfo(nextName);
+              const autoBrands=['Hamdard','Tapal','Fizz Up'];
+              const oldAutoBrand=autoBrands.includes(productForm.brand_name);
+              const oldAutoImage=PRODUCT_CATALOG.some(x=>x.image===productForm.image_url);
               setProductForm({
                 ...productForm,
                 name:nextName,
-                image_url:autoImage || (oldWasAuto ? '' : productForm.image_url)
+                brand_name:info ? info.brand : (oldAutoBrand ? '' : productForm.brand_name),
+                image_url:info ? info.image : (oldAutoImage ? '' : productForm.image_url),
+                description:info?.sizes ? '' : productForm.description
               });
             }}/>
           <select value={productForm.category_id}
@@ -455,9 +556,21 @@ function App() {
           <input placeholder="Brand Name (optional)"
             value={productForm.brand_name}
             onChange={e=>setProductForm({...productForm,brand_name:e.target.value})}/>
-          <input placeholder="Weight / Size / Details (optional)"
+          <label>Packing / Quantity / Size</label>
+          <input
+            list="product-size-options"
+            placeholder="Select suggestion or type your own"
             value={productForm.description}
-            onChange={e=>setProductForm({...productForm,description:e.target.value})}/>
+            onChange={e=>setProductForm({...productForm,description:e.target.value})}
+          />
+          <datalist id="product-size-options">
+            {(Array.from(new Set([
+              ...(getProductInfo(productForm.name)?.sizes || []),
+              ...UNIVERSAL_PRODUCT_SIZES
+            ]))).map(size=>(
+              <option key={size} value={size}/>
+            ))}
+          </datalist>
           <input placeholder="Product image URL" value={productForm.image_url}
             onChange={e=>setProductForm({...productForm,image_url:e.target.value})}/>
           <label>Normal shopping price (Rs)</label>
