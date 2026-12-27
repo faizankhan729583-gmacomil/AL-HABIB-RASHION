@@ -35,43 +35,43 @@ const PRODUCT_CATALOG = [
   {
     aliases:['egg','eggs','anda','anday'],
     brand:'',
-    image:'https://images.unsplash.com/photo-1518569656558-1f25e69d93d7',
+    image:'',
     sizes:['6 eggs','12 eggs','30 eggs']
   },
   {
     aliases:['bread','plain bread'],
     brand:'',
-    image:'https://images.unsplash.com/photo-1509440159596-0249088772ff',
+    image:'',
     sizes:['Small','Large','Family pack']
   },
   {
     aliases:['chawal','rice','basmati rice'],
     brand:'',
-    image:'https://images.unsplash.com/photo-1586201375761-83865001e31c',
+    image:'',
     sizes:['1 kg','2 kg','5 kg','10 kg','25 kg']
   },
   {
     aliases:['daal chana','chana daal','chana dal','daal masoor','masoor daal','masoor dal','daal moong','moong daal','daal mash','mash daal'],
     brand:'',
-    image:'https://images.unsplash.com/photo-1515543904379-3d757df0b3b5',
+    image:'',
     sizes:['500 gm','1 kg','2 kg','5 kg']
   },
   {
     aliases:['besan'],
     brand:'',
-    image:'https://images.unsplash.com/photo-1604908176997-125f25cc6f3d',
+    image:'',
     sizes:['500 gm','1 kg','2 kg','5 kg']
   },
   {
     aliases:['cheeni','sugar'],
     brand:'',
-    image:'https://images.unsplash.com/photo-1581441363689-1f3c3c414635',
+    image:'',
     sizes:['1 kg','2 kg','5 kg','10 kg']
   },
   {
     aliases:['atta','flour'],
     brand:'',
-    image:'https://images.unsplash.com/photo-1627485937980-221c88ac04f9',
+    image:'',
     sizes:['1 kg','5 kg','10 kg','20 kg']
   }
 ];
@@ -277,33 +277,12 @@ function App() {
     await loadStore();
   }
 
-  function getCategoryFallbackImage(categoryId, productName='') {
-    const category = categories.find(c => String(c.id) === String(categoryId));
-    const text = ((category?.name || '') + ' ' + productName).toLowerCase();
-
-    let image = 'photo-1542838132-92c53300491e';
-
-    if (/fashion|cloth|garment|shirt|dress|wear|shoe/.test(text)) {
-      image = 'photo-1523381210434-271e8be1f52b';
-    } else if (/jewel|gold|silver|ring|necklace|bracelet/.test(text)) {
-      image = 'photo-1617038220319-276d3cfab638';
-    } else if (/home|kitchen|lifestyle|furniture|decor/.test(text)) {
-      image = 'photo-1600210492486-724fe5c67fb0';
-    } else if (/drink|beverage|juice|water|syrup/.test(text)) {
-      image = 'photo-1544145945-f90425340c7e';
-    }
-
-    return 'https://images.unsplash.com/' + image +
-      '?auto=format&fit=crop&w=800&q=80';
-  }
-
   async function saveProduct(e) {
     e.preventDefault();
     const info = getProductInfo(productForm.name);
     const data = {
       ...productForm,
-      image_url:productForm.image_url.trim() || info?.image ||
-        getCategoryFallbackImage(productForm.category_id, productForm.name),
+      image_url:productForm.image_url.trim() || info?.image || '',
       category_id:productForm.category_id ? Number(productForm.category_id) : null,
       price:Number(productForm.price)||0,
       brand_name:productForm.brand_name.trim() || info?.brand || null
