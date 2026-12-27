@@ -16,13 +16,13 @@ const AUTO_PRODUCT_IMAGES = {
   'rooh afza|roohafza|hamdard':
     'https://www.hamdard.com.pk/upload/product/1669877413174-356.jpg',
   'tapal|danedar':
-    'https://qnepak.com/product_images/orgsize_984tapal%5B1%5D.png',
-  'fizz up|fizup|fiz up':
-    'https://qnepak.com/product_images/Fizup-Next-Pet-Bottle-1-Liter.webp',
+    'https://alfatah.pk/cdn/shop/files/rn-image_picker_lib_temp_2b319378-0be0-4e42-9d4e-06359ecffb82.jpg?v=1783965110',
+  'fizz up|fizzup|fizup':
+    'https://alfatah.pk/cdn/shop/products/8964001179443_1.jpg?v=1710846846',
   'egg|eggs|anday|anda':
-    'https://eggcelent.com.pk/static/98106278bc88c80337026c0fd08a056a/ba2f5/eggs-tray-image-1.png',
-  'bread|dawn':
-    'https://cdn.mafrservices.com/pim-content/PAK/media/product/24608/1764748803/24608_main.jpg?im=Resize%3D376'
+    'https://alfatah.pk/cdn/shop/files/NewProject_2_6e60009f-c51b-4fc6-9d61-99365966b0d1.png?v=1789474722',
+  'bread|dawn|roti':
+    'https://alfatah.pk/cdn/shop/files/NewProject_21_c7d994b1-a156-4e24-b3a5-49608f14544d.jpg?v=1716452377'
 };
 
 function findAutoProductImage(name='') {
