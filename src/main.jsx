@@ -532,6 +532,7 @@ function App() {
       </header>
 
       <nav className="admin-quick-nav">
+        <button onClick={()=>setPage('store')}>View Store</button>
         <button onClick={()=>document.getElementById('admin-product-form')?.scrollIntoView({behavior:'smooth'})}>Add Product</button>
         <button onClick={()=>document.getElementById('admin-packages')?.scrollIntoView({behavior:'smooth'})}>Rashan Packages</button>
         <button onClick={()=>document.getElementById('admin-delivery')?.scrollIntoView({behavior:'smooth'})}>Delivery Areas</button>
