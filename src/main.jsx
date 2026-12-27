@@ -147,6 +147,7 @@ function App() {
   const [newCategory,setNewCategory] = useState('');
   const [searchTerm,setSearchTerm] = useState('');
   const [cartOpen,setCartOpen] = useState(false);
+  const [submitting,setSubmitting] = useState(false);
   const [customize,setCustomize] = useState(false);
   const [productForm,setProductForm] = useState(emptyProduct);
   const [packageName,setPackageName] = useState('');
@@ -411,6 +412,8 @@ function App() {
   }
 
   async function sendOrder() {
+    if(submitting) return;
+
     const selected = products
       .map(p=>({...p,selectedQty:Number(qty[p.id])||0}))
       .filter(p=>p.selectedQty>0);
@@ -430,6 +433,7 @@ function App() {
       alert('Please dropdown se delivery area select karein');
       return;
     }
+
     const deliveryCharge = Number(selectedArea.delivery_charge)||0;
 
     const items = selected.map(p=>({
@@ -444,8 +448,8 @@ function App() {
       : 0;
 
     const order = {
-      customer_name:name,
-      mobile,
+      customer_name:name.trim(),
+      mobile:mobile.trim(),
       house_number:houseNumber,
       street,
       area,
@@ -457,28 +461,61 @@ function App() {
       delivery_charges:deliveryCharge
     };
 
-    const {error} = await supabase.from('orders').insert(order);
+    let msg = 'AL HABIB STORE ORDER\nPresented by IBRAHIM RICE TRADERS\n\n';
+    msg += 'Name: '+name+'\nMobile: '+mobile+'\n';
+    msg += 'House/Flat: '+(houseNumber||'-')+'\nStreet: '+(street||'-');
+    msg += '\nArea: '+area+'\nAddress: '+deliveryAddress;
+    msg += '\nDelivery Instructions: '+(deliveryInstructions||'-')+'\n\n';
 
-    if(error) {
-      alert('Order save nahi hua: '+error.message);
-      return;
+    msg += selected.map(p=>p.name+' - '+p.selectedQty+
+      (cartMode==='normal'?' × Rs '+(Number(p.price)||0):'')).join('\n');
+
+    if(cartMode==='normal') {
+      msg += '\nProducts Total: Rs '+total;
+      msg += '\nDelivery Charges: Rs '+deliveryCharge;
+      msg += '\nFinal Payable: Rs '+(total+deliveryCharge);
+    } else {
+      msg += '\nDelivery Charges: Rs '+deliveryCharge;
+      msg += '\nRashan order final amount store confirmation par bataya jayega.';
     }
 
-    let msg = 'AL HABIB STORE ORDER\\nPresented by IBRAHIM RICE TRADERS\\n\\n';
-    msg += 'Name: '+name+'\\nMobile: '+mobile+'\\n';
-    msg += 'House/Flat: '+(houseNumber||'-')+'\\nStreet: '+(street||'-')+'\\nArea: '+area+'\\nAddress: '+deliveryAddress+'\\nDelivery Instructions: '+(deliveryInstructions||'-')+'\\n\\n';
-    msg += selected.map(p=>p.name+' - '+p.selectedQty+
-      (cartMode==='normal'?' × Rs '+p.price:'')).join('\\n');
+    msg += '\n\nNote: '+(note||'-');
 
-    if(cartMode==='normal') msg+='\\nProducts Total: Rs '+total;
-    msg+='\\nDelivery Charges: Rs '+deliveryCharge;
-    if(cartMode==='normal') msg+='\\nFinal Payable: Rs '+(total+deliveryCharge);
-    msg+='\\n\\nNote: '+(note||'-');
+    const contact = contacts[Number(person)] || contacts[0];
+    const whatsappUrl = 'https://wa.me/'+contact.wa+
+      '?text='+encodeURIComponent(msg);
 
-    window.open('https://wa.me/'+contacts[Number(person)].wa+
-      '?text='+encodeURIComponent(msg),'_blank');
+    // Open WhatsApp window directly from the customer's click.
+    const whatsappWindow = window.open('about:blank','_blank');
 
-    alert('Order successfully saved! Selected WhatsApp contact par message ready hai. WhatsApp mein Send dabayein.');
+    setSubmitting(true);
+
+    try {
+      const {error} = await supabase.from('orders').insert(order);
+
+      if(error) {
+        if(whatsappWindow) whatsappWindow.close();
+        alert('Order save nahi hua: '+error.message);
+        return;
+      }
+
+      // Clear the saved cart only after successful database save.
+      setQty({});
+      setCartOpen(false);
+      setMessage('Order successfully saved!');
+
+      if(whatsappWindow) {
+        whatsappWindow.location.href = whatsappUrl;
+        alert('Order successfully save ho gaya! WhatsApp mein Send dabayein.');
+      } else {
+        alert('Order save ho gaya! WhatsApp open nahi hua. Aap dobara WhatsApp contact se message bhej sakte hain.');
+      }
+    } catch(error) {
+      if(whatsappWindow) whatsappWindow.close();
+      alert('Order mein error: '+error.message);
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   const visibleProducts = products.filter(p=>
@@ -773,49 +810,144 @@ function App() {
       )}
 
       {cartOpen ? (
-        <section className="form">
+        <section className="form checkout-section">
           <button onClick={()=>setCartOpen(false)}>← Back to Shopping</button>
           <h2>🛒 Your Shopping Cart</h2>
-          {products.filter(p=>(Number(qty[p.id])||0)>0).map(p=>(
-            <div className="cart-row" key={p.id}>
-              <b>{p.name}</b>
-              <div className="qty">
-                <button onClick={()=>changeQty(p.id,-1)}>−</button>
-                <strong>{qty[p.id]}</strong>
-                <button onClick={()=>changeQty(p.id,1)}>+</button>
-              </div>
-              {cartMode==='normal' && <strong>Rs {(Number(p.price)||0)*(Number(qty[p.id])||0)}</strong>}
+
+          {products.filter(p=>(Number(qty[p.id])||0)>0).length===0 ? (
+            <div className="cart-empty">
+              <h3>Your cart is empty</h3>
+              <p>Shopping continue karein aur products select karein.</p>
+              <button className="primary" onClick={()=>setCartOpen(false)}>
+                Continue Shopping
+              </button>
             </div>
-          ))}
-          {cartMode==='normal' && <h3>Products Total: Rs {products.reduce((sum,p)=>sum+(Number(p.price)||0)*(Number(qty[p.id])||0),0)}</h3>}
-          <p><b>Delivery Charges:</b> Rs {Number(deliveryAreas.find(a=>a.area_name===area)?.delivery_charge)||0}</p>
-          {cartMode==='normal' && <h3>Final Payable: Rs {products.reduce((sum,p)=>sum+(Number(p.price)||0)*(Number(qty[p.id])||0),0)+(Number(deliveryAreas.find(a=>a.area_name===area)?.delivery_charge)||0)}</h3>}
-          <h3>Order Details</h3>
-          <input placeholder="Aapka naam" value={name} onChange={e=>setName(e.target.value)}/>
-          <input placeholder="Mobile number" value={mobile} onChange={e=>setMobile(e.target.value)}/>
-          <input placeholder="House / Flat Number" value={houseNumber} onChange={e=>setHouseNumber(e.target.value)}/>
-          <input placeholder="Street / Road" value={street} onChange={e=>setStreet(e.target.value)}/>
-          <label>Delivery Area (Required)</label>
-          <select value={area} onChange={e=>setArea(e.target.value)}>
-            <option value="">Select your delivery area</option>
-            {deliveryAreas.map(a=>(
-              <option key={a.id} value={a.area_name}>
-                {a.area_name} — Rs {Number(a.delivery_charge)||0} delivery
-              </option>
-            ))}
-          </select>
-          {area && <p>Delivery Charges: Rs {Number(deliveryAreas.find(a=>a.area_name===area)?.delivery_charge)||0}</p>}
-          {!deliveryAreas.length && <p>Delivery areas abhi available nahi hain.</p>}
-          <textarea placeholder="Complete Delivery Address (Required)" value={deliveryAddress} onChange={e=>setDeliveryAddress(e.target.value)}/>
-          <textarea placeholder="Delivery Instructions (Optional)" value={deliveryInstructions} onChange={e=>setDeliveryInstructions(e.target.value)}/>
-          <textarea placeholder="Extra Order Note (Optional)" value={note} onChange={e=>setNote(e.target.value)}/>
-          <label>WhatsApp par order kisko bhejna hai?</label>
-          <select value={person} onChange={e=>setPerson(e.target.value)}>
-            {contacts.map((c,i)=><option key={c.wa} value={i}>
-              {c.name} — {c.phone}
-            </option>)}
-          </select>
-          <button className="primary" onClick={sendOrder}>Confirm & Share Order on WhatsApp</button>
+          ) : (
+            <>
+              <div className="cart-summary">
+                <h3>Selected Products</h3>
+
+                {products.filter(p=>(Number(qty[p.id])||0)>0).map(p=>(
+                  <div className="cart-row" key={p.id}>
+                    <div className="cart-item-name">
+                      <b>{p.name}</b>
+                      {cartMode==='normal' && (
+                        <small>Rs {Number(p.price)||0} each</small>
+                      )}
+                    </div>
+
+                    <div className="qty">
+                      <button disabled={submitting}
+                        onClick={()=>changeQty(p.id,-1)}>−</button>
+                      <strong>{qty[p.id]}</strong>
+                      <button disabled={submitting}
+                        onClick={()=>changeQty(p.id,1)}>+</button>
+                    </div>
+
+                    {cartMode==='normal' && (
+                      <strong>
+                        Rs {((Number(p.price)||0)*(Number(qty[p.id])||0)).toLocaleString()}
+                      </strong>
+                    )}
+                  </div>
+                ))}
+
+                <button type="button" disabled={submitting}
+                  onClick={()=>setQty({})}>
+                  Clear Cart
+                </button>
+              </div>
+
+              <h3>Order Details</h3>
+
+              <input placeholder="Aapka naam" value={name}
+                onChange={e=>setName(e.target.value)}/>
+
+              <input placeholder="Mobile number" value={mobile}
+                onChange={e=>setMobile(e.target.value)}/>
+
+              <input placeholder="House / Flat Number" value={houseNumber}
+                onChange={e=>setHouseNumber(e.target.value)}/>
+
+              <input placeholder="Street / Road" value={street}
+                onChange={e=>setStreet(e.target.value)}/>
+
+              <label>Delivery Area (Required)</label>
+              <select value={area} onChange={e=>setArea(e.target.value)}>
+                <option value="">Select your delivery area</option>
+                {deliveryAreas.map(a=>(
+                  <option key={a.id} value={a.area_name}>
+                    {a.area_name} — Rs {Number(a.delivery_charge)||0} delivery
+                  </option>
+                ))}
+              </select>
+
+              {!deliveryAreas.length && (
+                <p>Delivery areas abhi available nahi hain.</p>
+              )}
+
+              <textarea placeholder="Complete Delivery Address (Required)"
+                value={deliveryAddress}
+                onChange={e=>setDeliveryAddress(e.target.value)}/>
+
+              <textarea placeholder="Delivery Instructions (Optional)"
+                value={deliveryInstructions}
+                onChange={e=>setDeliveryInstructions(e.target.value)}/>
+
+              <textarea placeholder="Extra Order Note (Optional)"
+                value={note} onChange={e=>setNote(e.target.value)}/>
+
+              <label>WhatsApp par order kisko bhejna hai?</label>
+              <select value={person} onChange={e=>setPerson(e.target.value)}>
+                {contacts.map((c,i)=>(
+                  <option key={c.wa} value={i}>
+                    {c.name} — {c.phone}
+                  </option>
+                ))}
+              </select>
+
+              <div className="checkout-total">
+                <h3>Order Summary</h3>
+
+                {cartMode==='normal' ? (
+                  <>
+                    <p>Products Total: Rs {
+                      products.reduce((sum,p)=>
+                        sum+(Number(p.price)||0)*(Number(qty[p.id])||0),0
+                      ).toLocaleString()
+                    }</p>
+
+                    <p>Delivery Charges: Rs {
+                      Number(deliveryAreas.find(a=>a.area_name===area)?.delivery_charge)||0
+                    }</p>
+
+                    <h2>Final Payable: Rs {
+                      (
+                        products.reduce((sum,p)=>
+                          sum+(Number(p.price)||0)*(Number(qty[p.id])||0),0
+                        )+
+                        (Number(deliveryAreas.find(a=>a.area_name===area)?.delivery_charge)||0)
+                      ).toLocaleString()
+                    }</h2>
+                  </>
+                ) : (
+                  <>
+                    <p>Individual product prices are not displayed in Rashan mode.</p>
+                    <p>Delivery Charges: Rs {
+                      Number(deliveryAreas.find(a=>a.area_name===area)?.delivery_charge)||0
+                    }</p>
+                    <p>Rashan ka final amount store confirmation ke baad bataya jayega.</p>
+                  </>
+                )}
+              </div>
+
+              <button className="primary"
+                disabled={submitting}
+                onClick={sendOrder}>
+                {submitting ? 'Please wait — Saving Order...' : 'Confirm Order & Share on WhatsApp'}
+              </button>
+            </>
+          )}
         </section>
       ) : cartMode==='rashan' && !customize ? (
         <>
@@ -836,7 +968,7 @@ function App() {
                 <button className="primary" onClick={()=>addPackage(pkg)}>Select Package</button>
               </article>
             ))}
-            {!packages.length && <p>Abhi packages available nahi hain. Admin panel se packages add kiye ja sakte hain.</p>}
+
             <article className="package-card customize-card">
               <div className="package-icon">🧺</div>
               <h3>Customize My Rashan</h3>

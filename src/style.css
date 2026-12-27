@@ -216,3 +216,20 @@ footer{text-align:center;padding:25px;color:#64748b;font-size:13px}
     padding: 9px 6px;
   }
 }
+
+
+/* AL HABIB STORE - Cart and Checkout */
+.checkout-section{max-width:850px;margin:24px auto}
+.cart-summary,.checkout-total{
+  background:#f7faf8;
+  border:1px solid #e2eee8;
+  border-radius:14px;
+  padding:16px;
+  margin:18px 0;
+}
+.cart-item-name{display:flex;flex-direction:column;gap:5px}
+.cart-item-name small{color:#64748b}
+.cart-empty{text-align:center;padding:30px 10px}
+.checkout-total h2{color:#075b48}
+.checkout-section button:disabled{opacity:.55;cursor:not-allowed}
+.checkout-section .primary{margin-top:12px}
