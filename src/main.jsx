@@ -4,9 +4,8 @@ import {supabase} from './supabase';
 import './style.css';
 
 const contacts = [
-  {name:'Muhammad Kamal',phone:'0335-2210996',wa:'923352210996'},
   {name:'Muhammad Faizan',phone:'0310-2388308',wa:'923102388308'},
-  {name:'Muhammad Sufiyan',phone:'0319-9267603',wa:'923199267603'}
+  {name:'Muhammad Kamal',phone:'0335-2210996',wa:'923352210996'}
 ];
 
 const emptyProduct = {
@@ -22,11 +21,19 @@ function App() {
   const [products,setProducts] = useState([]);
   const [orders,setOrders] = useState([]);
   const [packages,setPackages] = useState([]);
+  const [deliveryAreas,setDeliveryAreas] = useState([]);
+  const [newAreaName,setNewAreaName] = useState('');
+  const [newAreaCharge,setNewAreaCharge] = useState('');
   const [qty,setQty] = useState({});
   const [cartMode,setCartMode] = useState('rashan');
   const [person,setPerson] = useState('0');
   const [name,setName] = useState('');
   const [mobile,setMobile] = useState('');
+  const [houseNumber,setHouseNumber] = useState('');
+  const [street,setStreet] = useState('');
+  const [area,setArea] = useState('');
+  const [deliveryAddress,setDeliveryAddress] = useState('');
+  const [deliveryInstructions,setDeliveryInstructions] = useState('');
   const [note,setNote] = useState('');
   const [email,setEmail] = useState('');
   const [password,setPassword] = useState('');
@@ -58,10 +65,11 @@ function App() {
   },[session]);
 
   async function loadStore() {
-    const [c,p,r] = await Promise.all([
+    const [c,p,r,d] = await Promise.all([
       supabase.from('categories').select('*').eq('is_active',true).order('name'),
       supabase.from('public_products').select('*').order('name'),
-      supabase.from('rashan_packages').select('*').eq('is_active',true).order('created_at')
+      supabase.from('rashan_packages').select('*').eq('is_active',true).order('created_at'),
+      supabase.from('delivery_areas').select('*').eq('is_active',true).order('area_name')
     ]);
     if(c.error) setMessage(c.error.message);
     else setCategories(c.data||[]);
@@ -69,6 +77,8 @@ function App() {
     else setProducts(p.data||[]);
     if(r.error) setMessage(r.error.message);
     else setPackages(r.data||[]);
+    if(d.error) setMessage(d.error.message);
+    else setDeliveryAreas(d.data||[]);
   }
 
   async function checkAdmin() {
@@ -97,18 +107,69 @@ function App() {
   }
 
   async function loadAdminData() {
-    const [c,p,o,r] = await Promise.all([
+    const [c,p,o,r,d] = await Promise.all([
       supabase.from('categories').select('*').order('name'),
       supabase.from('products').select('*').order('name'),
       supabase.from('orders').select('*').order('created_at',{ascending:false}),
-      supabase.from('rashan_packages').select('*').order('created_at',{ascending:false})
+      supabase.from('rashan_packages').select('*').order('created_at',{ascending:false}),
+      supabase.from('delivery_areas').select('*').order('area_name')
     ]);
-    const error = c.error || p.error || o.error || r.error;
+    const error = c.error || p.error || o.error || r.error || d.error;
     if(error) { setMessage(error.message); return; }
     setCategories(c.data||[]);
     setProducts(p.data||[]);
     setOrders(o.data||[]);
     setPackages(r.data||[]);
+    setDeliveryAreas(d.data||[]);
+  }
+
+  async function addDeliveryArea(e) {
+    e.preventDefault();
+    if(!newAreaName.trim()) {
+      setMessage('Area ka naam enter karein');
+      return;
+    }
+    const charge = Number(newAreaCharge);
+    if(!Number.isFinite(charge) || charge < 0) {
+      setMessage('Valid delivery charge enter karein');
+      return;
+    }
+    const {error} = await supabase.from('delivery_areas').insert({
+      area_name:newAreaName.trim(),
+      delivery_charge:charge,
+      is_active:true
+    });
+    if(error) {
+      setMessage(error.message);
+      return;
+    }
+    setNewAreaName('');
+    setNewAreaCharge('');
+    setMessage('Delivery area added successfully');
+    await loadAdminData();
+    await loadStore();
+  }
+
+  async function saveDeliveryCharge(id,value) {
+    const charge = Number(value);
+    if(!Number.isFinite(charge) || charge < 0) {
+      setMessage('Valid delivery charge enter karein');
+      await loadAdminData();
+      return;
+    }
+    const {error} = await supabase.from('delivery_areas')
+      .update({delivery_charge:charge}).eq('id',id);
+    setMessage(error ? error.message : 'Delivery charge updated');
+    await loadAdminData();
+    await loadStore();
+  }
+
+  async function toggleDeliveryArea(a) {
+    const {error} = await supabase.from('delivery_areas')
+      .update({is_active:!a.is_active}).eq('id',a.id);
+    setMessage(error ? error.message : 'Delivery area updated');
+    await loadAdminData();
+    await loadStore();
   }
 
   async function saveProduct(e) {
@@ -246,10 +307,23 @@ function App() {
     const selected = products
       .map(p=>({...p,selectedQty:Number(qty[p.id])||0}))
       .filter(p=>p.selectedQty>0);
-    if(!selected.length) { alert('Kam az kam ek product select karein'); return; }
-    if(!name.trim() || !mobile.trim()) {
-      alert('Naam aur mobile number enter karein'); return;
+
+    if(!selected.length) {
+      alert('Kam az kam ek product select karein');
+      return;
     }
+
+    if(!name.trim() || !mobile.trim() || !area.trim() || !deliveryAddress.trim()) {
+      alert('Naam, mobile number, area aur complete address enter karein');
+      return;
+    }
+
+    const selectedArea = deliveryAreas.find(a=>a.area_name===area);
+    if(!selectedArea) {
+      alert('Please dropdown se delivery area select karein');
+      return;
+    }
+    const deliveryCharge = Number(selectedArea.delivery_charge)||0;
 
     const items = selected.map(p=>({
       product_id:p.id,
@@ -257,29 +331,47 @@ function App() {
       quantity:p.selectedQty,
       price:cartMode==='normal' ? Number(p.price)||0 : null
     }));
+
     const total = cartMode==='normal'
       ? selected.reduce((sum,p)=>sum+(Number(p.price)||0)*p.selectedQty,0)
       : 0;
+
     const order = {
       customer_name:name,
       mobile,
+      house_number:houseNumber,
+      street,
+      area,
+      delivery_address:deliveryAddress,
+      delivery_instructions:deliveryInstructions,
       order_type:cartMode,
       items,
       total,
-      delivery_charges:0
+      delivery_charges:deliveryCharge
     };
-    const {error} = await supabase.from('orders').insert(order);
-    if(error) { alert('Order save nahi hua: '+error.message); return; }
 
-    let msg = 'AL HABIB STORE ORDER\nPresented by IBRAHIM RICE TRADERS\n\n';
-    msg += 'Name: '+name+'\nMobile: '+mobile+'\n\n';
+    const {error} = await supabase.from('orders').insert(order);
+
+    if(error) {
+      alert('Order save nahi hua: '+error.message);
+      return;
+    }
+
+    let msg = 'AL HABIB STORE ORDER\\nPresented by IBRAHIM RICE TRADERS\\n\\n';
+    msg += 'Name: '+name+'\\nMobile: '+mobile+'\\n';
+    msg += 'House/Flat: '+(houseNumber||'-')+'\\nStreet: '+(street||'-')+'\\nArea: '+area+'\\nAddress: '+deliveryAddress+'\\nDelivery Instructions: '+(deliveryInstructions||'-')+'\\n\\n';
     msg += selected.map(p=>p.name+' - '+p.selectedQty+
-      (cartMode==='normal'?' × Rs '+p.price:'')).join('\n');
-    if(cartMode==='normal') msg+='\nTotal: Rs '+total;
-    msg+='\n\nNote: '+(note||'-');
+      (cartMode==='normal'?' × Rs '+p.price:'')).join('\\n');
+
+    if(cartMode==='normal') msg+='\\nProducts Total: Rs '+total;
+    msg+='\\nDelivery Charges: Rs '+deliveryCharge;
+    if(cartMode==='normal') msg+='\\nFinal Payable: Rs '+(total+deliveryCharge);
+    msg+='\\n\\nNote: '+(note||'-');
+
     window.open('https://wa.me/'+contacts[Number(person)].wa+
       '?text='+encodeURIComponent(msg),'_blank');
-    alert('Order successfully saved!');
+
+    alert('Order successfully saved! Selected WhatsApp contact par message ready hai. WhatsApp mein Send dabayein.');
   }
 
   const visibleProducts = products.filter(p=>
@@ -379,6 +471,35 @@ function App() {
       </section>
 
       <section className="form">
+        <h2>Manage Delivery Areas & Charges</h2>
+        <form onSubmit={addDeliveryArea}>
+          <input placeholder="Area name (e.g. North Nazimabad)"
+            value={newAreaName} onChange={e=>setNewAreaName(e.target.value)}/>
+          <input type="number" min="0" step="1"
+            placeholder="Delivery charge (Rs)"
+            value={newAreaCharge} onChange={e=>setNewAreaCharge(e.target.value)}/>
+          <button className="primary">Add Delivery Area</button>
+        </form>
+        {deliveryAreas.map(a=>(
+          <div className="product" key={a.id}>
+            <b>{a.area_name}</b>
+            <label>Delivery Charge (Rs)</label>
+            <input type="number" min="0" step="1"
+              value={a.delivery_charge}
+              onChange={e=>setDeliveryAreas(old=>old.map(x=>
+                x.id===a.id?{...x,delivery_charge:e.target.value}:x
+              ))}
+              onBlur={e=>saveDeliveryCharge(a.id,e.target.value)}/>
+            <small>Status: {a.is_active?'Active':'Inactive'}</small>
+            <button type="button" onClick={()=>toggleDeliveryArea(a)}>
+              {a.is_active?'Turn OFF':'Turn ON'}
+            </button>
+          </div>
+        ))}
+        {!deliveryAreas.length && <p>Abhi koi delivery area add nahi hua.</p>}
+      </section>
+
+      <section className="form">
         <h2>Manage Categories</h2>
         <form onSubmit={addCategory}>
           <input placeholder="New category name" value={newCategory}
@@ -404,16 +525,64 @@ function App() {
 
       <section className="form">
         <h2>Customer Orders ({orders.length})</h2>
-        {orders.map(o=><div className="product" key={o.id}>
-          <b>{o.customer_name} — {o.mobile}</b>
-          <small>{o.order_type} · {o.status}</small>
-          <small>{JSON.stringify(o.items)}</small>
-          <small>Total: Rs {o.total}</small>
-          <select value={o.status||'Pending'} onChange={e=>updateOrder(o.id,e.target.value)}>
-            <option>Pending</option><option>Confirmed</option>
-            <option>Completed</option><option>Cancelled</option>
-          </select>
-        </div>)}
+        {orders.map(o=>{
+          const orderItems = Array.isArray(o.items) ? o.items : [];
+          const subtotal = Number(o.total)||0;
+          const charges = Number(o.delivery_charges)||0;
+          return <div className="product order-receipt" key={o.id}>
+            <h3>AL HABIB STORE — Order Receipt</h3>
+            <p><b>Order ID:</b> {o.id}</p>
+            <p><b>Date:</b> {o.created_at ? new Date(o.created_at).toLocaleString() : '-'}</p>
+            <p><b>Customer:</b> {o.customer_name} — {o.mobile}</p>
+            <p><b>Order Type:</b> {o.order_type}</p>
+
+            <h4>Delivery Address</h4>
+            <p><b>House/Flat:</b> {o.house_number||'-'}</p>
+            <p><b>Street:</b> {o.street||'-'}</p>
+            <p><b>Area:</b> {o.area||'-'}</p>
+            <p><b>Complete Address:</b> {o.delivery_address||'-'}</p>
+            <p><b>Instructions:</b> {o.delivery_instructions||'-'}</p>
+
+            <h4>Order Products</h4>
+            <div style={{overflowX:'auto'}}>
+              <table style={{width:'100%',borderCollapse:'collapse',textAlign:'left'}}>
+                <thead>
+                  <tr>
+                    <th style={{padding:'8px',borderBottom:'1px solid #ccc'}}>Product</th>
+                    <th style={{padding:'8px',borderBottom:'1px solid #ccc'}}>Qty</th>
+                    <th style={{padding:'8px',borderBottom:'1px solid #ccc'}}>Rate</th>
+                    <th style={{padding:'8px',borderBottom:'1px solid #ccc'}}>Subtotal</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {orderItems.map((item,i)=>{
+                    const price = item.price==null ? null : Number(item.price)||0;
+                    return <tr key={i}>
+                      <td style={{padding:'8px',borderBottom:'1px solid #eee'}}>{item.name}</td>
+                      <td style={{padding:'8px',borderBottom:'1px solid #eee'}}>{item.quantity}</td>
+                      <td style={{padding:'8px',borderBottom:'1px solid #eee'}}>{price===null ? '-' : 'Rs '+price}</td>
+                      <td style={{padding:'8px',borderBottom:'1px solid #eee'}}>{price===null ? '-' : 'Rs '+(price*(Number(item.quantity)||0))}</td>
+                    </tr>;
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            <div style={{marginTop:'15px',textAlign:'right'}}>
+              <p>Products Total: Rs {subtotal}</p>
+              <p>Delivery Charges: Rs {charges}</p>
+              <h3>Final Payable: Rs {subtotal+charges}</h3>
+            </div>
+
+            <label>Order Status:</label>
+            <select value={o.status||'Pending'} onChange={e=>updateOrder(o.id,e.target.value)}>
+              <option>Pending</option>
+              <option>Confirmed</option>
+              <option>Completed</option>
+              <option>Cancelled</option>
+            </select>
+          </div>;
+        })}
       </section>
       <button onClick={()=>setPage('store')}>View Store</button>
       {message && <p>{message}</p>}
@@ -475,14 +644,33 @@ function App() {
               {cartMode==='normal' && <strong>Rs {(Number(p.price)||0)*(Number(qty[p.id])||0)}</strong>}
             </div>
           ))}
-          {cartMode==='normal' && <h3>Total: Rs {products.reduce((sum,p)=>sum+(Number(p.price)||0)*(Number(qty[p.id])||0),0)}</h3>}
+          {cartMode==='normal' && <h3>Products Total: Rs {products.reduce((sum,p)=>sum+(Number(p.price)||0)*(Number(qty[p.id])||0),0)}</h3>}
+          <p><b>Delivery Charges:</b> Rs {Number(deliveryAreas.find(a=>a.area_name===area)?.delivery_charge)||0}</p>
+          {cartMode==='normal' && <h3>Final Payable: Rs {products.reduce((sum,p)=>sum+(Number(p.price)||0)*(Number(qty[p.id])||0),0)+(Number(deliveryAreas.find(a=>a.area_name===area)?.delivery_charge)||0)}</h3>}
           <h3>Order Details</h3>
           <input placeholder="Aapka naam" value={name} onChange={e=>setName(e.target.value)}/>
           <input placeholder="Mobile number" value={mobile} onChange={e=>setMobile(e.target.value)}/>
-          <textarea placeholder="Extra instruction (optional)" value={note} onChange={e=>setNote(e.target.value)}/>
-          <label>WhatsApp contact:</label>
+          <input placeholder="House / Flat Number" value={houseNumber} onChange={e=>setHouseNumber(e.target.value)}/>
+          <input placeholder="Street / Road" value={street} onChange={e=>setStreet(e.target.value)}/>
+          <label>Delivery Area (Required)</label>
+          <select value={area} onChange={e=>setArea(e.target.value)}>
+            <option value="">Select your delivery area</option>
+            {deliveryAreas.map(a=>(
+              <option key={a.id} value={a.area_name}>
+                {a.area_name} — Rs {Number(a.delivery_charge)||0} delivery
+              </option>
+            ))}
+          </select>
+          {area && <p>Delivery Charges: Rs {Number(deliveryAreas.find(a=>a.area_name===area)?.delivery_charge)||0}</p>}
+          {!deliveryAreas.length && <p>Delivery areas abhi available nahi hain.</p>}
+          <textarea placeholder="Complete Delivery Address (Required)" value={deliveryAddress} onChange={e=>setDeliveryAddress(e.target.value)}/>
+          <textarea placeholder="Delivery Instructions (Optional)" value={deliveryInstructions} onChange={e=>setDeliveryInstructions(e.target.value)}/>
+          <textarea placeholder="Extra Order Note (Optional)" value={note} onChange={e=>setNote(e.target.value)}/>
+          <label>WhatsApp par order kisko bhejna hai?</label>
           <select value={person} onChange={e=>setPerson(e.target.value)}>
-            {contacts.map((c,i)=><option key={c.wa} value={i}>{c.name} — {c.phone}</option>)}
+            {contacts.map((c,i)=><option key={c.wa} value={i}>
+              {c.name} — {c.phone}
+            </option>)}
           </select>
           <button className="primary" onClick={sendOrder}>Confirm & Share Order on WhatsApp</button>
         </section>
