@@ -581,12 +581,18 @@ function App() {
       product_id:p.id,
       name:p.name,
       quantity:p.selectedQty,
+      description:p.description||'',
       price:cartMode==='normal' ? Number(p.price)||0 : null
     }));
 
     const total = cartMode==='normal'
       ? selected.reduce((sum,p)=>sum+(Number(p.price)||0)*p.selectedQty,0)
       : 0;
+
+    if(cartMode==='normal' && total < 1000) {
+      alert('Normal Shopping ka minimum order Rs 1,000 hai. Mazeed products add karein.');
+      return;
+    }
 
     const order = {
       customer_name:name.trim(),
@@ -613,7 +619,8 @@ function App() {
     msg += '\nDelivery Instructions: '+(deliveryInstructions||'-')+'\n\n';
 
     msg += selected.map(p=>p.name+' - '+p.selectedQty+
-      (cartMode==='normal'?' × Rs '+(Number(p.price)||0):'')).join('\n');
+      (p.description ? ' × '+p.description : ' items')+
+      (cartMode==='normal'?' × Rs '+(Number(p.price)||0):'')).join('\\n');
 
     if(cartMode==='normal') {
       msg += '\nProducts Total: Rs '+total;
@@ -971,7 +978,7 @@ function App() {
           <h3>Everything You Need, All in One Place</h3>
           <p>Presented by IBRAHIM RICE TRADERS</p>
         </div>
-        <button onClick={()=>setCartOpen(true)}>🛒 Cart ({Object.values(qty).reduce((a,b)=>a+(Number(b)||0),0)})</button>
+        <button onClick={()=>setCartOpen(true)}>🛒 Cart ({products.filter(p=>(Number(qty[p.id])||0)>0).length})</button>
       </header>
 
       <section className="intro">
@@ -1027,7 +1034,7 @@ function App() {
                     <div className="qty">
                       <button disabled={submitting}
                         onClick={()=>changeQty(p.id,-1)}>−</button>
-                      <strong>{qty[p.id]}</strong>
+                      <strong>{qty[p.id]} × {p.description||'item'}</strong>
                       <button disabled={submitting}
                         onClick={()=>changeQty(p.id,1)}>+</button>
                     </div>
@@ -1065,7 +1072,7 @@ function App() {
                 <option value="">Select your delivery area</option>
                 {deliveryAreas.map(a=>(
                   <option key={a.id} value={a.area_name}>
-                    {a.area_name} — {a.distance_km} km — Rs {Number(a.delivery_charge)||0} delivery
+                    {a.area_name}
                   </option>
                 ))}
               </select>
@@ -1151,7 +1158,7 @@ function App() {
                 {pkg.description && <p>{pkg.description}</p>}
                 <ul>{(pkg.items||[]).map((item,i)=>{
                   const product=products.find(p=>Number(p.id)===Number(item.product_id));
-                  return <li key={i}>{product?.name||'Product'} × {item.quantity}</li>;
+                  return <li key={i}>{product?.name||'Product'} × {item.quantity}{product?.description ? ' ('+product.description+')' : ''}</li>;
                 })}</ul>
                 <button className="primary" onClick={()=>addPackage(pkg)}>Select Package</button>
               </article>
@@ -1181,6 +1188,7 @@ function App() {
                   ? <img src={p.image_url} alt={p.name}/>
                   : <div className="no-image">🛍️</div>}
                 <b>{p.name}</b>
+                {p.description && <small>{p.description}</small>}
                 {p.brand_name && <small className="brand-name">{p.brand_name}</small>}
                 {cartMode==='normal' && <strong>Rs {Number(p.price||0).toLocaleString()}</strong>}
                 <div className="qty">
@@ -1193,7 +1201,7 @@ function App() {
             {!visibleProducts.length && <p>No products found.</p>}
           </section>
           <button className="primary sticky-cart" onClick={()=>setCartOpen(true)}>
-            View Cart ({Object.values(qty).reduce((a,b)=>a+(Number(b)||0),0)} items)
+            View Cart ({products.filter(p=>(Number(qty[p.id])||0)>0).length} items)
           </button>
         </>
       )}
