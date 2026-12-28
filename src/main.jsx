@@ -156,6 +156,11 @@ function App() {
   const [email,setEmail] = useState('');
   const [password,setPassword] = useState('');
   const [message,setMessage] = useState('');
+  const [trackingCode,setTrackingCode] = useState('');
+  const [trackingMobile,setTrackingMobile] = useState('');
+  const [trackingResult,setTrackingResult] = useState(null);
+  const [trackingLoading,setTrackingLoading] = useState(false);
+  const [trackingError,setTrackingError] = useState('');
   const [editing,setEditing] = useState(null);
   const [newCategory,setNewCategory] = useState('');
   const [searchTerm,setSearchTerm] = useState('');
@@ -594,7 +599,13 @@ function App() {
       return;
     }
 
+    const randomBytes = new Uint8Array(8);
+    window.crypto.getRandomValues(randomBytes);
+    const newTrackingCode = 'AH-' +
+      Array.from(randomBytes).map(b=>b.toString(16).padStart(2,'0')).join('').toUpperCase();
+
     const order = {
+      tracking_code:newTrackingCode,
       customer_name:name.trim(),
       mobile:mobile.trim(),
       house_number:houseNumber,
@@ -613,6 +624,8 @@ function App() {
     };
 
     let msg = 'AL HABIB STORE ORDER\nPresented by IBRAHIM RICE TRADERS\n\n';
+    msg += 'Tracking ID: '+newTrackingCode+'\n';
+    msg += 'Track Order: https://al-habib-rashion.vercel.app\n';
     msg += 'Name: '+name+'\nMobile: '+mobile+'\n';
     msg += 'House/Flat: '+(houseNumber||'-')+'\nStreet: '+(street||'-');
     msg += '\nArea: '+area+'\nAddress: '+deliveryAddress;
@@ -670,8 +683,126 @@ function App() {
     }
   }
 
+  async function trackOrder(e) {
+    e.preventDefault();
+    setTrackingLoading(true);
+    setTrackingError('');
+    setTrackingResult(null);
+
+    try {
+      const {data,error} = await supabase.rpc('track_customer_order',{
+        p_tracking_code:trackingCode.trim().toUpperCase(),
+        p_mobile:trackingMobile.trim()
+      });
+
+      if(error) throw error;
+
+      if(!data || !data.found) {
+        setTrackingError('Order nahi mila. Tracking ID aur mobile number check karein.');
+      } else {
+        setTrackingResult(data);
+      }
+    } catch(error) {
+      setTrackingError('Tracking error: '+error.message);
+    } finally {
+      setTrackingLoading(false);
+    }
+  }
+
+  async function updateOrderDelivery(order,type) {
+    if(type==='urgent' && !window.confirm(
+      'Urgent delivery confirm karte hain? Customer ko 1-2 hours estimate dikhega.'
+    )) return;
+
+    const created = new Date(order.created_at);
+    const karachiHour = Number(created.toLocaleString('en-US',{
+      timeZone:'Asia/Karachi',
+      hour:'2-digit',
+      hourCycle:'h23'
+    }));
+
+    const estimate = type==='urgent'
+      ? 'Urgent delivery: Estimated 1-2 hours (Admin confirmed)'
+      : (karachiHour < 18
+          ? 'Estimated delivery in 4-6 hours'
+          : 'Expected delivery: Next day');
+
+    const {error} = await supabase.from('orders').update({
+      delivery_type:type,
+      delivery_estimate:estimate
+    }).eq('id',order.id);
+
+    setMessage(error ? error.message : 'Delivery estimate updated');
+    await loadAdminData();
+  }
+
   const visibleProducts = products.filter(p=>
     p.name.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  if(page==='tracking') return (
+    <main className="wrap">
+      <header>
+        <div>
+          <div className="brand">AL HABIB STORE</div>
+          <h3>Track Your Order</h3>
+          <p>Presented by IBRAHIM RICE TRADERS</p>
+        </div>
+      </header>
+
+      <section className="form tracking-section">
+        <button onClick={()=>{setPage('store');setTrackingResult(null);setTrackingError('');}}>
+          ← Back to Store
+        </button>
+        <h2>📦 Track Your Order</h2>
+        <p>Apna Tracking ID aur order mein diya gaya mobile number enter karein.</p>
+
+        <form onSubmit={trackOrder}>
+          <label>Tracking ID</label>
+          <input
+            placeholder="Example: AH-1234567890ABCDEF"
+            value={trackingCode}
+            onChange={e=>setTrackingCode(e.target.value.toUpperCase())}
+            required
+          />
+          <label>Mobile Number</label>
+          <input
+            type="tel"
+            placeholder="03XXXXXXXXX"
+            value={trackingMobile}
+            onChange={e=>setTrackingMobile(e.target.value)}
+            required
+          />
+          <button className="primary" disabled={trackingLoading}>
+            {trackingLoading?'Checking Order...':'Track Order'}
+          </button>
+        </form>
+
+        {trackingError && <p className="tracking-error">{trackingError}</p>}
+
+        {trackingResult && (
+          <div className="tracking-result">
+            <h3>Order Details</h3>
+            <p><b>Tracking ID:</b> {trackingResult.tracking_code}</p>
+            <p><b>Customer:</b> {trackingResult.customer_name}</p>
+            <p><b>Order Date:</b> {trackingResult.created_at ? new Date(trackingResult.created_at).toLocaleString() : '-'}</p>
+            <p><b>Order Status:</b> {trackingResult.status||'Pending'}</p>
+            <p><b>Delivery Type:</b> {trackingResult.delivery_type||'standard'}</p>
+            <p><b>Delivery Estimate:</b> {trackingResult.delivery_estimate||'Awaiting confirmation'}</p>
+            <h4>Products</h4>
+            {(Array.isArray(trackingResult.items)?trackingResult.items:[]).map((item,i)=>(
+              <p key={i}>{item.name} — Qty: {item.quantity}</p>
+            ))}
+            <p><b>Products Total:</b> Rs {Number(trackingResult.total||0).toLocaleString()}</p>
+            <p><b>Delivery Charges:</b> Rs {Number(trackingResult.delivery_charges||0).toLocaleString()}</p>
+            {trackingResult.order_type==='normal' &&
+              <h3>Final Payable: Rs {(Number(trackingResult.total||0)+Number(trackingResult.delivery_charges||0)).toLocaleString()}</h3>}
+            {trackingResult.order_type!=='normal' &&
+              <p>Final rashan amount store confirmation par bataya jayega.</p>}
+          </div>
+        )}
+      </section>
+    </main>
   );
 
   if(page==='login') return (
@@ -894,6 +1025,9 @@ function App() {
             <p><b>Date:</b> {o.created_at ? new Date(o.created_at).toLocaleString() : '-'}</p>
             <p><b>Customer:</b> {o.customer_name} — {o.mobile}</p>
             <p><b>Order Type:</b> {o.order_type}</p>
+            <p><b>Tracking ID:</b> {o.tracking_code||'Not available'}</p>
+            <p><b>Delivery Type:</b> {o.delivery_type||'standard'}</p>
+            <p><b>Customer Delivery Estimate:</b> {o.delivery_estimate||'-'}</p>
 
             <h4>Delivery Address</h4>
             <p><b>House/Flat:</b> {o.house_number||'-'}</p>
@@ -950,8 +1084,20 @@ function App() {
             <select value={o.status||'Pending'} onChange={e=>updateOrder(o.id,e.target.value)}>
               <option>Pending</option>
               <option>Confirmed</option>
-              <option>Completed</option>
+              <option>Preparing Your Order</option>
+              <option>Out for Delivery</option>
+              <option>Delivered</option>
               <option>Cancelled</option>
+              {o.status==='Completed' && <option>Completed</option>}
+            </select>
+
+            <label>Delivery Type / Estimate:</label>
+            <select
+              value={o.delivery_type||'standard'}
+              onChange={e=>updateOrderDelivery(o,e.target.value)}
+            >
+              <option value="standard">Standard Delivery</option>
+              <option value="urgent">Urgent Delivery (1-2 Hours)</option>
             </select>
           </div>;
         })}
@@ -978,7 +1124,10 @@ function App() {
           <h3>Everything You Need, All in One Place</h3>
           <p>Presented by IBRAHIM RICE TRADERS</p>
         </div>
-        <button onClick={()=>setCartOpen(true)}>🛒 Cart ({products.filter(p=>(Number(qty[p.id])||0)>0).length})</button>
+        <div className="head-actions">
+          <button onClick={()=>setPage('tracking')}>📦 Track Order</button>
+          <button onClick={()=>setCartOpen(true)}>🛒 Cart ({products.filter(p=>(Number(qty[p.id])||0)>0).length})</button>
+        </div>
       </header>
 
       <section className="intro">
@@ -1209,7 +1358,10 @@ function App() {
       <footer>
         {contacts.map(c=><p key={c.wa}>{c.name}: {c.phone}</p>)}
         <b>AL HABIB STORE | Ibrahim Rice Traders</b>
-        <p><button className="admin-link" onClick={()=>setPage('login')}>Admin Login</button></p>
+        <p>
+          <button className="admin-link" onClick={()=>setPage('tracking')}>Track Your Order</button>
+          <button className="admin-link" onClick={()=>setPage('login')}>Admin Login</button>
+        </p>
       </footer>
       {message && <p className="notice">{message}</p>}
     </main>

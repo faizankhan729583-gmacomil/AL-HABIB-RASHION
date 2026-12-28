@@ -309,3 +309,12 @@ footer{text-align:center;padding:25px;color:#64748b;font-size:13px}
     flex-basis:62px;
   }
 }
+
+/* Customer order tracking */
+.tracking-section{max-width:650px;margin:30px auto}
+.tracking-section label{display:block;font-weight:700;margin-top:14px}
+.tracking-section input{width:100%;padding:13px;border:1px solid #dce2e9;border-radius:10px;margin:7px 0 12px}
+.tracking-result{margin-top:24px;padding:20px;background:#f0faf5;border:1px solid #cce7d9;border-radius:14px;overflow-wrap:anywhere}
+.tracking-result h3{color:#075b48}
+.tracking-result p{margin:10px 0}
+.tracking-error{color:#b42318;font-weight:700;margin-top:15px}
