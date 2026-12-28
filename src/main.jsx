@@ -397,6 +397,67 @@ function App() {
     loadAdminData();
   }
 
+  async function adjustDeliveryCharge(order,type) {
+    const base = Number(
+      order.calculated_delivery_charge ?? order.delivery_charges
+    ) || 0;
+
+    let finalCharge = base;
+    let adjustmentAmount = 0;
+
+    if(type==='half') {
+      finalCharge = base / 2;
+    } else if(type==='percent') {
+      const value = window.prompt('Discount percentage enter karein (0-100):');
+      if(value===null) return;
+      const percent = Number(value);
+      if(!Number.isFinite(percent) || percent<0 || percent>100) {
+        alert('Valid percentage enter karein');
+        return;
+      }
+      adjustmentAmount = base * percent / 100;
+      finalCharge = base - adjustmentAmount;
+    } else if(type==='discount') {
+      const value = window.prompt('Discount amount Rs mein enter karein:');
+      if(value===null) return;
+      adjustmentAmount = Number(value);
+      if(!Number.isFinite(adjustmentAmount) || adjustmentAmount<0 || adjustmentAmount>base) {
+        alert('Valid discount amount enter karein');
+        return;
+      }
+      finalCharge = base - adjustmentAmount;
+    } else if(type==='free') {
+      finalCharge = 0;
+      adjustmentAmount = base;
+    } else if(type==='custom') {
+      const value = window.prompt('Final delivery charge Rs mein enter karein:');
+      if(value===null) return;
+      finalCharge = Number(value);
+      if(!Number.isFinite(finalCharge) || finalCharge<0) {
+        alert('Valid delivery charge enter karein');
+        return;
+      }
+      adjustmentAmount = base-finalCharge;
+    }
+
+    finalCharge = Math.round(finalCharge);
+    adjustmentAmount = Math.round(base-finalCharge);
+
+    const {error} = await supabase.from('orders').update({
+      delivery_charges:finalCharge,
+      delivery_adjustment_type:type,
+      delivery_adjustment_amount:adjustmentAmount
+    }).eq('id',order.id);
+
+    if(error) {
+      setMessage('Delivery charge update nahi hua: '+error.message);
+      return;
+    }
+
+    setMessage('Delivery charge successfully updated');
+    await loadAdminData();
+  }
+
   function changeQty(id,amount) {
     setQty(old=>({...old,[id]:Math.max(0,(Number(old[id])||0)+amount)}));
   }
@@ -423,8 +484,14 @@ function App() {
       return;
     }
 
-    if(!name.trim() || !mobile.trim() || !area.trim() || !deliveryAddress.trim()) {
-      alert('Naam, mobile number, area aur complete address enter karein');
+    const missingFields = [];
+    if(!name.trim()) missingFields.push('Customer Name');
+    if(!mobile.trim()) missingFields.push('Mobile Number');
+    if(!area.trim()) missingFields.push('Delivery Area');
+    if(!deliveryAddress.trim()) missingFields.push('Complete Delivery Address');
+
+    if(missingFields.length) {
+      alert('Please fill these required fields:\n' + missingFields.join('\n'));
       return;
     }
 
@@ -458,7 +525,10 @@ function App() {
       order_type:cartMode,
       items,
       total,
-      delivery_charges:deliveryCharge
+      delivery_charges:deliveryCharge,
+      calculated_delivery_charge:deliveryCharge,
+      delivery_adjustment_type:'none',
+      delivery_adjustment_amount:0
     };
 
     let msg = 'AL HABIB STORE ORDER\nPresented by IBRAHIM RICE TRADERS\n\n';
@@ -750,8 +820,21 @@ function App() {
 
             <div style={{marginTop:'15px',textAlign:'right'}}>
               <p>Products Total: Rs {subtotal}</p>
-              <p>Delivery Charges: Rs {charges}</p>
+              <p>Original Calculated Delivery: Rs {Number(o.calculated_delivery_charge ?? charges)||0}</p>
+              <p>Final Delivery Charges: Rs {charges}</p>
+              {o.delivery_adjustment_type && o.delivery_adjustment_type!=='none' &&
+                <p>Admin Adjustment: {o.delivery_adjustment_type} (Rs {Number(o.delivery_adjustment_amount)||0})</p>}
               <h3>Final Payable: Rs {subtotal+charges}</h3>
+            </div>
+
+            <div className="admin-actions">
+              <b>Adjust Delivery Charges:</b>
+              <button onClick={()=>adjustDeliveryCharge(o,'full')}>Full Charge</button>
+              <button onClick={()=>adjustDeliveryCharge(o,'half')}>Half Charge</button>
+              <button onClick={()=>adjustDeliveryCharge(o,'percent')}>Discount %</button>
+              <button onClick={()=>adjustDeliveryCharge(o,'discount')}>Discount Rs</button>
+              <button onClick={()=>adjustDeliveryCharge(o,'free')}>Free Delivery</button>
+              <button onClick={()=>adjustDeliveryCharge(o,'custom')}>Custom Charge</button>
             </div>
 
             <label>Order Status:</label>
