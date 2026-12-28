@@ -13,6 +13,19 @@ const emptyProduct = {
   image_url:'', price:0, is_active:true
 };
 
+const DELIVERY_SLABS = [
+  {max:3, charge:150},
+  {max:5, charge:230},
+  {max:7, charge:320},
+  {max:10, charge:450}
+];
+
+function calculateDeliveryCharge(distance) {
+  const km = Number(distance);
+  if(!Number.isFinite(km) || km <= 0 || km > 10) return null;
+  return DELIVERY_SLABS.find(slab=>km <= slab.max)?.charge ?? null;
+}
+
 const PRODUCT_CATALOG = [
   {
     aliases:['rooh afza','roohafza'],
@@ -118,7 +131,7 @@ function App() {
   const [packages,setPackages] = useState([]);
   const [deliveryAreas,setDeliveryAreas] = useState([]);
   const [newAreaName,setNewAreaName] = useState('');
-  const [newAreaCharge,setNewAreaCharge] = useState('');
+  const [newAreaDistance,setNewAreaDistance] = useState('');
   const [qty,setQty] = useState(()=>{
     try {
       return JSON.parse(localStorage.getItem('alhabib_cart_qty') || '{}');
@@ -233,41 +246,55 @@ function App() {
 
   async function addDeliveryArea(e) {
     e.preventDefault();
+
+    const distance = Number(newAreaDistance);
+    const charge = calculateDeliveryCharge(distance);
+
     if(!newAreaName.trim()) {
       setMessage('Area ka naam enter karein');
       return;
     }
-    const charge = Number(newAreaCharge);
-    if(!Number.isFinite(charge) || charge < 0) {
-      setMessage('Valid delivery charge enter karein');
+    if(charge === null) {
+      setMessage('Distance 0 se zyada aur 10 km tak honi chahiye');
       return;
     }
+
     const {error} = await supabase.from('delivery_areas').insert({
       area_name:newAreaName.trim(),
+      distance_km:distance,
       delivery_charge:charge,
       is_active:true
     });
+
     if(error) {
       setMessage(error.message);
       return;
     }
+
     setNewAreaName('');
-    setNewAreaCharge('');
-    setMessage('Delivery area added successfully');
+    setNewAreaDistance('');
+    setMessage('Delivery area aur distance successfully added');
     await loadAdminData();
     await loadStore();
   }
 
-  async function saveDeliveryCharge(id,value) {
-    const charge = Number(value);
-    if(!Number.isFinite(charge) || charge < 0) {
-      setMessage('Valid delivery charge enter karein');
+  async function saveDeliveryDistance(id,value) {
+    const distance = Number(value);
+    const charge = calculateDeliveryCharge(distance);
+
+    if(charge === null) {
+      setMessage('Distance 0 se zyada aur 10 km tak honi chahiye');
       await loadAdminData();
       return;
     }
+
     const {error} = await supabase.from('delivery_areas')
-      .update({delivery_charge:charge}).eq('id',id);
-    setMessage(error ? error.message : 'Delivery charge updated');
+      .update({
+        distance_km:distance,
+        delivery_charge:charge
+      }).eq('id',id);
+
+    setMessage(error ? error.message : 'Distance aur delivery charge updated');
     await loadAdminData();
     await loadStore();
   }
@@ -542,7 +569,13 @@ function App() {
       return;
     }
 
-    const deliveryCharge = Number(selectedArea.delivery_charge)||0;
+    const deliveryDistance = Number(selectedArea.distance_km)||0;
+    const deliveryCharge = calculateDeliveryCharge(deliveryDistance);
+
+    if(deliveryCharge === null) {
+      alert('Is area ka delivery distance set nahi hai ya 10 km se zyada hai.');
+      return;
+    }
 
     const items = selected.map(p=>({
       product_id:p.id,
@@ -567,6 +600,7 @@ function App() {
       items,
       total,
       delivery_charges:deliveryCharge,
+      delivery_distance_km:deliveryDistance,
       calculated_delivery_charge:deliveryCharge,
       delivery_adjustment_type:'none',
       delivery_adjustment_amount:0
@@ -777,25 +811,37 @@ function App() {
       </section>
 
       <section className="form admin-jump-target" id="admin-delivery">
-        <h2>Manage Delivery Areas & Charges</h2>
+        <h2>Manage Delivery Areas & Distance Slabs</h2>
+        <p>One-way distance Eidgah Ground, Nazimabad No. 3 se enter karein.</p>
+        <div className="product">
+          <b>Delivery Rate Slabs</b>
+          <small>0–3 km: Rs 150</small>
+          <small>Above 3–5 km: Rs 230</small>
+          <small>Above 5–7 km: Rs 320</small>
+          <small>Above 7–10 km: Rs 450</small>
+          <small>10 km se zyada: Delivery unavailable</small>
+        </div>
         <form onSubmit={addDeliveryArea}>
-          <input placeholder="Area name (e.g. North Nazimabad)"
-            value={newAreaName} onChange={e=>setNewAreaName(e.target.value)}/>
-          <input type="number" min="0" step="1"
-            placeholder="Delivery charge (Rs)"
-            value={newAreaCharge} onChange={e=>setNewAreaCharge(e.target.value)}/>
+          <input placeholder="Delivery area name"
+            required value={newAreaName}
+            onChange={e=>setNewAreaName(e.target.value)}/>
+          <input type="number" min="0.1" max="10" step="0.1"
+            required placeholder="One-way distance (KM)"
+            value={newAreaDistance}
+            onChange={e=>setNewAreaDistance(e.target.value)}/>
           <button className="primary">Add Delivery Area</button>
         </form>
         {deliveryAreas.map(a=>(
           <div className="product" key={a.id}>
             <b>{a.area_name}</b>
-            <label>Delivery Charge (Rs)</label>
-            <input type="number" min="0" step="1"
-              value={a.delivery_charge}
+            <label>One-way distance from Eidgah Ground (KM)</label>
+            <input type="number" min="0.1" max="10" step="0.1"
+              value={a.distance_km ?? ''}
               onChange={e=>setDeliveryAreas(old=>old.map(x=>
-                x.id===a.id?{...x,delivery_charge:e.target.value}:x
+                x.id===a.id?{...x,distance_km:e.target.value}:x
               ))}
-              onBlur={e=>saveDeliveryCharge(a.id,e.target.value)}/>
+              onBlur={e=>saveDeliveryDistance(a.id,e.target.value)}/>
+            <b>Calculated Delivery Charge: Rs {a.delivery_charge}</b>
             <small>Status: {a.is_active?'Active':'Inactive'}</small>
             <button type="button" onClick={()=>toggleDeliveryArea(a)}>
               {a.is_active?'Turn OFF':'Turn ON'}
@@ -1019,7 +1065,7 @@ function App() {
                 <option value="">Select your delivery area</option>
                 {deliveryAreas.map(a=>(
                   <option key={a.id} value={a.area_name}>
-                    {a.area_name} — Rs {Number(a.delivery_charge)||0} delivery
+                    {a.area_name} — {a.distance_km} km — Rs {Number(a.delivery_charge)||0} delivery
                   </option>
                 ))}
               </select>
