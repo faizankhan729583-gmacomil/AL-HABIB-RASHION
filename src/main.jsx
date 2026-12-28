@@ -589,7 +589,7 @@ function App() {
       ? selected.reduce((sum,p)=>sum+(Number(p.price)||0)*p.selectedQty,0)
       : 0;
 
-    if(cartMode==='normal' && total < 1000) {
+    if(cartMode==='normal' && (total + Number(deliveryCharge||0)) < 1000) {
       alert('Normal Shopping ka minimum order Rs 1,000 hai. Mazeed products add karein.');
       return;
     }
