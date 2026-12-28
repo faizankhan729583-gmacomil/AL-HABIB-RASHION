@@ -150,6 +150,8 @@ function App() {
   const [submitting,setSubmitting] = useState(false);
   const [customize,setCustomize] = useState(false);
   const [productForm,setProductForm] = useState(emptyProduct);
+  const [productImageFile,setProductImageFile] = useState(null);
+  const [productImagePreview,setProductImagePreview] = useState('');
   const [packageName,setPackageName] = useState('');
   const [packageDescription,setPackageDescription] = useState('');
   const [packageItems,setPackageItems] = useState({});
@@ -281,9 +283,43 @@ function App() {
   async function saveProduct(e) {
     e.preventDefault();
     const info = getProductInfo(productForm.name);
+    let finalImageUrl = productForm.image_url.trim();
+
+    if(productImageFile) {
+      if(!['image/jpeg','image/png','image/webp'].includes(productImageFile.type)) {
+        setMessage('Sirf JPG, PNG ya WebP image upload karein.');
+        return;
+      }
+      if(productImageFile.size > 5 * 1024 * 1024) {
+        setMessage('Image 5 MB se chhoti honi chahiye.');
+        return;
+      }
+
+      const extension = productImageFile.type === 'image/png' ? 'png'
+        : productImageFile.type === 'image/webp' ? 'webp' : 'jpg';
+      const filePath = `products/${Date.now()}-${Math.random().toString(36).slice(2)}.${extension}`;
+
+      const {error:uploadError} = await supabase.storage
+        .from('product-images')
+        .upload(filePath, productImageFile, {
+          contentType:productImageFile.type,
+          upsert:false
+        });
+
+      if(uploadError) {
+        setMessage('Image upload error: ' + uploadError.message);
+        return;
+      }
+
+      const {data:publicImage} = supabase.storage
+        .from('product-images')
+        .getPublicUrl(filePath);
+      finalImageUrl = publicImage.publicUrl;
+    }
+
     const data = {
       ...productForm,
-      image_url:productForm.image_url.trim() || info?.image || '',
+      image_url:finalImageUrl || info?.image || '',
       category_id:productForm.category_id ? Number(productForm.category_id) : null,
       price:Number(productForm.price)||0,
       brand_name:productForm.brand_name.trim() || info?.brand || null
@@ -292,10 +328,13 @@ function App() {
       ? await supabase.from('products').update(data).eq('id',editing)
       : await supabase.from('products').insert(data);
     if(result.error) { setMessage(result.error.message); return; }
-    setMessage('Product saved successfully');
+    setMessage('Product and image saved successfully');
     setEditing(null);
     setProductForm(emptyProduct);
+    setProductImageFile(null);
+    setProductImagePreview('');
     await loadAdminData();
+    await loadStore();
   }
 
   function editProduct(p) {
@@ -306,6 +345,8 @@ function App() {
       image_url:p.image_url||'', price:p.price||0,
       is_active:p.is_active
     });
+    setProductImageFile(null);
+    setProductImagePreview('');
     window.scrollTo(0,0);
   }
 
@@ -641,7 +682,8 @@ function App() {
                 ...productForm,
                 name:nextName,
                 brand_name:info ? info.brand : (oldAutoBrand ? '' : productForm.brand_name),
-                image_url:info ? info.image : (oldAutoImage ? '' : productForm.image_url),
+                image_url:info?.image && (!productForm.image_url || oldAutoImage)
+                  ? info.image : productForm.image_url,
                 description:info?.sizes ? '' : productForm.description
               });
             }}/>
@@ -668,6 +710,19 @@ function App() {
               <option key={size} value={size}/>
             ))}
           </datalist>
+          <label>Upload Product Photo (JPG, PNG, WebP — max 5 MB)</label>
+          <input type="file" accept="image/jpeg,image/png,image/webp"
+            onChange={e=>{
+              const file=e.target.files?.[0] || null;
+              setProductImageFile(file);
+              setProductImagePreview(file ? URL.createObjectURL(file) : '');
+            }}/>
+          {(productImagePreview || productForm.image_url) && (
+            <div className="admin-image-preview">
+              <img src={productImagePreview || productForm.image_url} alt="Product preview"/>
+            </div>
+          )}
+          <label>Ya image URL paste karein (optional)</label>
           <input placeholder="Product image URL" value={productForm.image_url}
             onChange={e=>setProductForm({...productForm,image_url:e.target.value})}/>
           <label>Normal shopping price (Rs)</label>
@@ -678,6 +733,7 @@ function App() {
           <button className="primary">Save Product</button>
           {editing && <button type="button" onClick={()=>{
             setEditing(null);setProductForm(emptyProduct);
+            setProductImageFile(null);setProductImagePreview('');
           }}>Cancel Edit</button>}
         </form>
       </section>
@@ -912,6 +968,9 @@ function App() {
 
                 {products.filter(p=>(Number(qty[p.id])||0)>0).map(p=>(
                   <div className="cart-row" key={p.id}>
+                    {p.image_url
+                      ? <img className="cart-product-image" src={p.image_url} alt={p.name}/>
+                      : <div className="cart-product-image cart-no-image">🛍️</div>}
                     <div className="cart-item-name">
                       <b>{p.name}</b>
                       {cartMode==='normal' && (
