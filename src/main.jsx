@@ -143,16 +143,33 @@ function App() {
       localStorage.setItem('alhabib_cart_qty', JSON.stringify(qty));
     } catch {}
   },[qty]);
+
+  const [checkoutDraft] = useState(()=>{
+    try {
+      return JSON.parse(sessionStorage.getItem('alhabib_checkout_draft') || '{}');
+    } catch { return {}; }
+  });
   const [cartMode,setCartMode] = useState('rashan');
   const [person,setPerson] = useState('0');
-  const [name,setName] = useState('');
-  const [mobile,setMobile] = useState('');
-  const [houseNumber,setHouseNumber] = useState('');
-  const [street,setStreet] = useState('');
-  const [area,setArea] = useState('');
-  const [deliveryAddress,setDeliveryAddress] = useState('');
-  const [deliveryInstructions,setDeliveryInstructions] = useState('');
-  const [note,setNote] = useState('');
+  const [name,setName] = useState(checkoutDraft.name || '');
+  const [mobile,setMobile] = useState(checkoutDraft.mobile || '');
+  const [houseNumber,setHouseNumber] = useState(checkoutDraft.houseNumber || '');
+  const [street,setStreet] = useState(checkoutDraft.street || '');
+  const [area,setArea] = useState(checkoutDraft.area || '');
+  const [deliveryAddress,setDeliveryAddress] = useState(checkoutDraft.deliveryAddress || '');
+  const [deliveryInstructions,setDeliveryInstructions] = useState(checkoutDraft.deliveryInstructions || '');
+  const [note,setNote] = useState(checkoutDraft.note || '');
+
+  // Preserve incomplete customer checkout details across page refreshes.
+  useEffect(()=>{
+    try {
+      sessionStorage.setItem('alhabib_checkout_draft', JSON.stringify({
+        name, mobile, houseNumber, street, area,
+        deliveryAddress, deliveryInstructions, note
+      }));
+    } catch {}
+  },[name,mobile,houseNumber,street,area,deliveryAddress,deliveryInstructions,note]);
+
   const [email,setEmail] = useState('');
   const [password,setPassword] = useState('');
   const [message,setMessage] = useState('');
@@ -677,6 +694,15 @@ function App() {
         !trackingLookupError && trackingData?.found ? trackingData : fallbackResult
       );
       setTrackingError('');
+      try { sessionStorage.removeItem('alhabib_checkout_draft'); } catch {}
+      setName('');
+      setMobile('');
+      setHouseNumber('');
+      setStreet('');
+      setArea('');
+      setDeliveryAddress('');
+      setDeliveryInstructions('');
+      setNote('');
       setQty({});
       setCartOpen(false);
       setMessage('Order successfully saved!');
