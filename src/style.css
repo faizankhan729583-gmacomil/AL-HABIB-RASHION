@@ -774,3 +774,31 @@ body{
   }
 }
 
+
+.payment-rejected-message {
+  background: #fff0f0;
+  color: #b42318;
+  border: 1px solid #f5b5b5;
+  border-left: 4px solid #dc2626;
+  border-radius: 8px;
+  padding: 12px;
+  margin: 12px 0;
+  font-weight: 600;
+}
+
+.whatsapp-order-button {
+  display: block;
+  width: 100%;
+  margin: 12px 0;
+  padding: 13px 16px;
+  border: none;
+  border-radius: 10px;
+  background: #25D366;
+  color: #073b20;
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+}
+.whatsapp-order-button:hover {
+  background: #1fbd5b;
+}

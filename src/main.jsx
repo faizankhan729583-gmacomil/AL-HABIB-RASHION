@@ -593,6 +593,51 @@ function App() {
     setCartOpen(true);
   }
 
+  function sendWhatsAppBackup(homeOnly=false) {
+    const selected = products
+      .map(p=>({...p,selectedQty:Number(qty[p.id])||0}))
+      .filter(p=>p.selectedQty>0);
+
+    if(!homeOnly && !selected.length) {
+      alert('Pehle cart mein products add karein.');
+      return;
+    }
+
+    const contact = contacts[homeOnly ? 0 : Math.max(0,Math.min(Number(person)||0,contacts.length-1))];
+
+    let message = homeOnly
+      ? 'Assalam-o-Alaikum, mujhe AL HABIB STORE se order karna hai. Please order mein meri rehnumai karein.'
+      : [
+          'ASSALAM-O-ALAIKUM! AL HABIB STORE WHATSAPP ORDER',
+          '',
+          'Customer Name: '+(name.trim()||'Not provided'),
+          'Mobile: '+(mobile.trim()||'Not provided'),
+          'House / Flat: '+(houseNumber||'Not provided'),
+          'Street / Road: '+(street||'Not provided'),
+          'Delivery Area: '+(area||'Not provided'),
+          'Complete Address: '+(deliveryAddress||'Not provided'),
+          'Delivery Instructions: '+(deliveryInstructions||'None'),
+          '',
+          'Order Type: '+(cartMode==='normal'?'Normal Shopping':'Rashan Package'),
+          'Products:',
+          ...selected.map(p=>
+            '- '+p.name+' | Qty: '+p.selectedQty+
+            (cartMode==='normal'?' | Rs '+((Number(p.price)||0)*p.selectedQty).toLocaleString():'')
+          ),
+          '',
+          'Payment Method: '+paymentMethod,
+          'Extra Note: '+(note||'None'),
+          cartMode==='normal'
+            ? 'Products Total: Rs '+selected.reduce((sum,p)=>sum+(Number(p.price)||0)*p.selectedQty,0).toLocaleString()
+            : 'Rashan amount: Store confirmation required',
+          'Delivery Charges: Store confirmation required',
+          '',
+          'Please confirm my order. Thank you!'
+        ].join('\n');
+
+    window.open('https://wa.me/'+contact.wa+'?text='+encodeURIComponent(message),'_blank');
+  }
+
   async function sendOrder() {
     if(submitting) return;
 
@@ -833,6 +878,12 @@ function App() {
             <p><b>Order Status:</b> {trackingResult.status||'Pending'}</p>
             <p><b>Payment Method:</b> {trackingResult.payment_method||'Cash on Delivery'}</p>
             <p><b>Payment Status:</b> {trackingResult.payment_status||'Pending'}</p>
+            {trackingResult.payment_status==='Rejected' && (
+              <p className="payment-rejected-message">
+                Your payment was rejected. Please contact AL HABIB STORE
+                or submit valid payment proof.
+              </p>
+            )}
             <p><b>Delivery Type:</b> {trackingResult.delivery_type||'standard'}</p>
             <p><b>Delivery Estimate:</b> {trackingResult.delivery_estimate||'Awaiting confirmation'}</p>
             <h4>Products</h4>
@@ -1192,6 +1243,10 @@ function App() {
         <p>Your everyday shopping, made simple.</p>
         <input className="search" placeholder="🔍 Search products..."
           value={searchTerm} onChange={e=>setSearchTerm(e.target.value)}/>
+        <button type="button" className="whatsapp-order-button"
+          onClick={()=>sendWhatsAppBackup(true)}>
+          WhatsApp par Order / Help lein
+        </button>
       </section>
 
       {!cartOpen && (
@@ -1357,6 +1412,11 @@ function App() {
                   </>
                 )}
               </div>
+
+              <button type="button" className="whatsapp-order-button"
+                onClick={()=>sendWhatsAppBackup(false)}>
+                WhatsApp Backup Order Bhejein
+              </button>
 
               <button className="primary"
                 disabled={submitting}
