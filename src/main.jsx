@@ -175,6 +175,26 @@ function App() {
   const [packageItems,setPackageItems] = useState({});
   const [editingPackage,setEditingPackage] = useState(null);
 
+  // Automatically refresh customer order tracking every 10 seconds.
+  useEffect(()=>{
+    if(page !== 'tracking' || !trackingCode.trim() || !trackingMobile.trim()) return;
+
+    const refreshTracking = async ()=>{
+      const {data,error} = await supabase.rpc('track_customer_order',{
+        p_tracking_code:trackingCode.trim().toUpperCase(),
+        p_mobile:trackingMobile.trim()
+      });
+
+      if(!error && data?.found) {
+        setTrackingResult(data);
+        setTrackingError('');
+      }
+    };
+
+    const timer = window.setInterval(refreshTracking,10000);
+    return ()=>window.clearInterval(timer);
+  },[page,trackingCode,trackingMobile]);
+
   useEffect(()=>{
     supabase.auth.getSession().then(({data})=>setSession(data.session));
     const {data:{subscription}} = supabase.auth.onAuthStateChange(
