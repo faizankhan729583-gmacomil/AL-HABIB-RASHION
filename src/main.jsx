@@ -508,6 +508,16 @@ function App() {
     loadAdminData();
   }
 
+  async function updatePaymentStatus(id,payment_status) {
+    const {error} = await supabase
+      .from('orders')
+      .update({payment_status})
+      .eq('id',id);
+
+    setMessage(error ? error.message : 'Payment status updated');
+    if(!error) await loadAdminData();
+  }
+
   async function adjustDeliveryCharge(order,type) {
     const base = Number(
       order.calculated_delivery_charge ?? order.delivery_charges
@@ -1060,6 +1070,16 @@ function App() {
             <p><b>Customer:</b> {o.customer_name} — {o.mobile}</p>
             <p><b>Order Type:</b> {o.order_type}</p>
             <p><b>Payment Method:</b> {o.payment_method||'Cash on Delivery'}</p>
+            <p><b>Payment Status:</b> {o.payment_status||'Pending'}</p>
+            <label>Update Payment Verification:</label>
+            <select
+              value={o.payment_status||'Pending'}
+              onChange={e=>updatePaymentStatus(o.id,e.target.value)}
+            >
+              <option value="Pending">Pending — Not Verified</option>
+              <option value="Paid">Paid — Verified</option>
+              <option value="Rejected">Rejected — Not Verified</option>
+            </select>
             <p><b>Tracking ID:</b> {o.tracking_code||'Not available'}</p>
             <p><b>Delivery Type:</b> {o.delivery_type||'standard'}</p>
             <p><b>Customer Delivery Estimate:</b> {o.delivery_estimate||'-'}</p>
