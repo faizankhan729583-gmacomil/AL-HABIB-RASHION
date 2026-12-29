@@ -1281,8 +1281,16 @@ function App() {
                 <option value="Cash on Delivery">Cash on Delivery</option>
                 <option value="Easypaisa">Easypaisa</option>
                 <option value="JazzCash">JazzCash</option>
-                <option value="Bank Transfer">Bank Transfer</option>
               </select>
+
+              {(paymentMethod==='Easypaisa' || paymentMethod==='JazzCash') && (
+                <div className="checkout-total">
+                  <h3>{paymentMethod} Payment Details</h3>
+                  <p><b>Account Number:</b> 0310-2388308</p>
+                  <p><b>Account Title:</b> Muhammad Faizan</p>
+                  <p>Payment karne ke baad transaction ID ya screenshot order note mein share karein.</p>
+                </div>
+              )}
 
               <label>WhatsApp par order kisko bhejna hai?</label>
               <select value={person} onChange={e=>setPerson(e.target.value)}>
