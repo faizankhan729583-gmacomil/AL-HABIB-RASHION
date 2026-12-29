@@ -26,6 +26,101 @@ function calculateDeliveryCharge(distance) {
   return DELIVERY_SLABS.find(slab=>km <= slab.max)?.charge ?? null;
 }
 
+
+function escapeBillText(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({
+    '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+  })[ch]);
+}
+
+function printOrderBill(order) {
+  if (!order) return;
+
+  const win = window.open('', '_blank');
+  if (!win) {
+    alert('Please allow pop-ups to print or save your bill.');
+    return;
+  }
+
+  const normal = order.order_type === 'normal';
+  const items = Array.isArray(order.items) ? order.items : [];
+  const subtotal = Number(order.total) || 0;
+  const delivery = Number(order.delivery_charges) || 0;
+  const discount = Number(order.delivery_adjustment_amount) || 0;
+  const money = n => 'Rs ' + Number(n || 0).toLocaleString('en-PK');
+
+  const rows = items.map(item => {
+    const qty = Number(item.quantity) || 0;
+    const price = item.price == null ? null : Number(item.price) || 0;
+    return `<tr>
+      <td>${escapeBillText(item.name)}</td>
+      <td>${qty}</td>
+      ${normal ? `<td>${price === null ? '-' : money(price)}</td>
+      <td>${price === null ? '-' : money(price * qty)}</td>` : ''}
+    </tr>`;
+  }).join('');
+
+  const finalAmount = subtotal + delivery;
+  const address = [
+    order.house_number, order.street, order.area, order.delivery_address
+  ].filter(Boolean).join(', ');
+
+  win.document.write(`<!doctype html>
+  <html><head><meta charset="utf-8">
+  <title>AL HABIB STORE - Bill</title>
+  <style>
+    body{font-family:Arial,sans-serif;color:#18352d;margin:30px auto;max-width:780px;padding:20px}
+    header{text-align:center;border-bottom:3px solid #d5a843;padding-bottom:15px}
+    h1{color:#075b48;margin-bottom:5px}
+    .muted{color:#65756e;font-size:13px}
+    .details{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:22px 0}
+    table{width:100%;border-collapse:collapse;margin:18px 0}
+    th,td{border:1px solid #ddd;padding:10px;text-align:left}
+    th{background:#edf5f0;color:#075b48}
+    .totals{margin-left:auto;max-width:320px}
+    .totals p{display:flex;justify-content:space-between}
+    .final{font-size:20px;font-weight:bold;border-top:2px solid #075b48;padding-top:12px}
+    .footer{text-align:center;margin-top:35px;border-top:1px solid #ddd;padding-top:15px}
+    .print-btn{background:#075b48;color:white;border:0;padding:12px 22px;border-radius:8px;cursor:pointer}
+    @media print{body{margin:0 auto;padding:10px}.print-btn{display:none}}
+    @media(max-width:550px){.details{grid-template-columns:1fr}}
+  </style></head><body>
+  <header>
+    <h1>AL HABIB STORE</h1>
+    <b>Everything You Need, All in One Place</b>
+    <p class="muted">Presented by IBRAHIM RICE TRADERS</p>
+    <h2>ORDER BILL / RECEIPT</h2>
+  </header>
+  <div class="details">
+    <div><b>Tracking ID:</b> ${escapeBillText(order.tracking_code || '-')}</div>
+    <div><b>Date:</b> ${escapeBillText(order.created_at ? new Date(order.created_at).toLocaleString() : '-')}</div>
+    <div><b>Customer:</b> ${escapeBillText(order.customer_name || '-')}</div>
+    <div><b>Mobile:</b> ${escapeBillText(order.mobile || '-')}</div>
+    <div><b>Order Status:</b> ${escapeBillText(order.status || 'Pending')}</div>
+    <div><b>Payment:</b> ${escapeBillText(order.payment_method || 'Cash on Delivery')} — ${escapeBillText(order.payment_status || 'Pending')}</div>
+  </div>
+  <p><b>Delivery Address:</b> ${escapeBillText(address || '-')}</p>
+  <table><thead><tr><th>Product</th><th>Qty</th>
+  ${normal ? '<th>Rate</th><th>Subtotal</th>' : ''}
+  </tr></thead><tbody>${rows}</tbody></table>
+  <div class="totals">
+    ${normal ? `<p><span>Products Total</span><b>${money(subtotal)}</b></p>` :
+      '<p><span>Rashan Amount</span><b>Store confirmation required</b></p>'}
+    <p><span>Delivery Charges</span><b>${money(delivery)}</b></p>
+    ${discount > 0 ? `<p><span>Delivery Discount</span><b>${money(discount)}</b></p>` : ''}
+    ${normal ? `<p class="final"><span>Final Payable</span><b>${money(finalAmount)}</b></p>` : ''}
+  </div>
+  <div class="footer">
+    <p>Thank you for shopping with AL HABIB STORE!</p>
+    <p class="muted">For assistance, contact AL HABIB STORE.</p>
+    <button class="print-btn" onclick="window.print()">Print / Save PDF</button>
+  </div>
+  </body></html>`);
+  win.document.close();
+  win.focus();
+  setTimeout(() => win.print(), 500);
+}
+
 const PRODUCT_CATALOG = [
   {
     aliases:['rooh afza','roohafza'],
@@ -896,6 +991,10 @@ function App() {
               <h3>Final Payable: Rs {(Number(trackingResult.total||0)+Number(trackingResult.delivery_charges||0)).toLocaleString()}</h3>}
             {trackingResult.order_type!=='normal' &&
               <p>Final rashan amount store confirmation par bataya jayega.</p>}
+            <button type="button" className="primary bill-action"
+              onClick={()=>printOrderBill(trackingResult)}>
+              Print Bill / Save PDF
+            </button>
           </div>
         )}
       </section>
@@ -1207,6 +1306,10 @@ function App() {
               <option value="standard">Standard Delivery</option>
               <option value="urgent">Urgent Delivery (1-2 Hours)</option>
             </select>
+            <button type="button" className="primary bill-action"
+              onClick={()=>printOrderBill(o)}>
+              Print Bill / Save PDF
+            </button>
           </div>;
         })}
       </section>
