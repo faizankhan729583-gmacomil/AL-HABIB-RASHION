@@ -564,7 +564,7 @@ function App() {
     if(!deliveryAddress.trim()) missingFields.push('Complete Delivery Address');
 
     if(missingFields.length) {
-      alert('Please fill these required fields:\n' + missingFields.join('\n'));
+      alert('Please fill these required fields:\n'+missingFields.join('\n'));
       return;
     }
 
@@ -594,7 +594,7 @@ function App() {
       ? selected.reduce((sum,p)=>sum+(Number(p.price)||0)*p.selectedQty,0)
       : 0;
 
-    if(cartMode==='normal' && (total + Number(deliveryCharge||0)) < 1000) {
+    if(cartMode==='normal' && total+deliveryCharge<1000) {
       alert('Normal Shopping ka minimum order Rs 1,000 hai. Mazeed products add karein.');
       return;
     }
@@ -623,60 +623,45 @@ function App() {
       delivery_adjustment_amount:0
     };
 
-    let msg = 'AL HABIB STORE ORDER\nPresented by IBRAHIM RICE TRADERS\n\n';
-    msg += 'Tracking ID: '+newTrackingCode+'\n';
-    msg += 'Track Order: https://al-habib-rashion.vercel.app\n';
-    msg += 'Name: '+name+'\nMobile: '+mobile+'\n';
-    msg += 'House/Flat: '+(houseNumber||'-')+'\nStreet: '+(street||'-');
-    msg += '\nArea: '+area+'\nAddress: '+deliveryAddress;
-    msg += '\nDelivery Instructions: '+(deliveryInstructions||'-')+'\n\n';
-
-    msg += selected.map(p=>p.name+' - '+p.selectedQty+
-      (p.description ? ' × '+p.description : ' items')+
-      (cartMode==='normal'?' × Rs '+(Number(p.price)||0):'')).join('\\n');
-
-    if(cartMode==='normal') {
-      msg += '\nProducts Total: Rs '+total;
-      msg += '\nDelivery Charges: Rs '+deliveryCharge;
-      msg += '\nFinal Payable: Rs '+(total+deliveryCharge);
-    } else {
-      msg += '\nDelivery Charges: Rs '+deliveryCharge;
-      msg += '\nRashan order final amount store confirmation par bataya jayega.';
-    }
-
-    msg += '\n\nNote: '+(note||'-');
-
-    const contact = contacts[Number(person)] || contacts[0];
-    const whatsappUrl = 'https://wa.me/'+contact.wa+
-      '?text='+encodeURIComponent(msg);
-
-    // Open WhatsApp window directly from the customer's click.
-    const whatsappWindow = window.open('about:blank','_blank');
-
     setSubmitting(true);
 
     try {
       const {error} = await supabase.from('orders').insert(order);
-
       if(error) {
-        if(whatsappWindow) whatsappWindow.close();
         alert('Order save nahi hua: '+error.message);
         return;
       }
 
-      // Clear the saved cart only after successful database save.
+      const {data:trackingData,error:trackingLookupError} = await supabase.rpc('track_customer_order',{
+        p_tracking_code:newTrackingCode,
+        p_mobile:mobile.trim()
+      });
+
+      const fallbackResult = {
+        found:true,
+        tracking_code:newTrackingCode,
+        customer_name:name.trim(),
+        order_type:cartMode,
+        status:'Pending',
+        created_at:new Date().toISOString(),
+        delivery_type:'standard',
+        delivery_estimate:'Order received. Delivery estimate will be confirmed by the store.',
+        items,
+        total,
+        delivery_charges:deliveryCharge
+      };
+
+      setTrackingCode(newTrackingCode);
+      setTrackingMobile(mobile.trim());
+      setTrackingResult(
+        !trackingLookupError && trackingData?.found ? trackingData : fallbackResult
+      );
+      setTrackingError('');
       setQty({});
       setCartOpen(false);
       setMessage('Order successfully saved!');
-
-      if(whatsappWindow) {
-        whatsappWindow.location.href = whatsappUrl;
-        alert('Order successfully save ho gaya! WhatsApp mein Send dabayein.');
-      } else {
-        alert('Order save ho gaya! WhatsApp open nahi hua. Aap dobara WhatsApp contact se message bhej sakte hain.');
-      }
+      setPage('tracking');
     } catch(error) {
-      if(whatsappWindow) whatsappWindow.close();
       alert('Order mein error: '+error.message);
     } finally {
       setSubmitting(false);
