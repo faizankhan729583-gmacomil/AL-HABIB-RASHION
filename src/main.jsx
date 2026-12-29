@@ -831,6 +831,8 @@ function App() {
             <p><b>Customer:</b> {trackingResult.customer_name}</p>
             <p><b>Order Date:</b> {trackingResult.created_at ? new Date(trackingResult.created_at).toLocaleString() : '-'}</p>
             <p><b>Order Status:</b> {trackingResult.status||'Pending'}</p>
+            <p><b>Payment Method:</b> {trackingResult.payment_method||'Cash on Delivery'}</p>
+            <p><b>Payment Status:</b> {trackingResult.payment_status||'Pending'}</p>
             <p><b>Delivery Type:</b> {trackingResult.delivery_type||'standard'}</p>
             <p><b>Delivery Estimate:</b> {trackingResult.delivery_estimate||'Awaiting confirmation'}</p>
             <h4>Products</h4>
