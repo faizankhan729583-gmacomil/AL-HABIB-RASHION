@@ -159,16 +159,17 @@ function App() {
   const [deliveryAddress,setDeliveryAddress] = useState(checkoutDraft.deliveryAddress || '');
   const [deliveryInstructions,setDeliveryInstructions] = useState(checkoutDraft.deliveryInstructions || '');
   const [note,setNote] = useState(checkoutDraft.note || '');
+  const [paymentMethod,setPaymentMethod] = useState(checkoutDraft.paymentMethod || 'Cash on Delivery');
 
   // Preserve incomplete customer checkout details across page refreshes.
   useEffect(()=>{
     try {
       sessionStorage.setItem('alhabib_checkout_draft', JSON.stringify({
         name, mobile, houseNumber, street, area,
-        deliveryAddress, deliveryInstructions, note
+        deliveryAddress, deliveryInstructions, note, paymentMethod
       }));
     } catch {}
-  },[name,mobile,houseNumber,street,area,deliveryAddress,deliveryInstructions,note]);
+  },[name,mobile,houseNumber,street,area,deliveryAddress,deliveryInstructions,note,paymentMethod]);
 
   const [email,setEmail] = useState('');
   const [password,setPassword] = useState('');
@@ -657,7 +658,8 @@ function App() {
       delivery_distance_km:deliveryDistance,
       calculated_delivery_charge:deliveryCharge,
       delivery_adjustment_type:'none',
-      delivery_adjustment_amount:0
+      delivery_adjustment_amount:0,
+      payment_method:paymentMethod
     };
 
     setSubmitting(true);
@@ -703,6 +705,7 @@ function App() {
       setDeliveryAddress('');
       setDeliveryInstructions('');
       setNote('');
+      setPaymentMethod('Cash on Delivery');
       setQty({});
       setCartOpen(false);
       setMessage('Order successfully saved!');
@@ -1056,6 +1059,7 @@ function App() {
             <p><b>Date:</b> {o.created_at ? new Date(o.created_at).toLocaleString() : '-'}</p>
             <p><b>Customer:</b> {o.customer_name} — {o.mobile}</p>
             <p><b>Order Type:</b> {o.order_type}</p>
+            <p><b>Payment Method:</b> {o.payment_method||'Cash on Delivery'}</p>
             <p><b>Tracking ID:</b> {o.tracking_code||'Not available'}</p>
             <p><b>Delivery Type:</b> {o.delivery_type||'standard'}</p>
             <p><b>Customer Delivery Estimate:</b> {o.delivery_estimate||'-'}</p>
@@ -1271,6 +1275,14 @@ function App() {
 
               <textarea placeholder="Extra Order Note (Optional)"
                 value={note} onChange={e=>setNote(e.target.value)}/>
+
+              <label>Payment Method (Required)</label>
+              <select value={paymentMethod} onChange={e=>setPaymentMethod(e.target.value)}>
+                <option value="Cash on Delivery">Cash on Delivery</option>
+                <option value="Easypaisa">Easypaisa</option>
+                <option value="JazzCash">JazzCash</option>
+                <option value="Bank Transfer">Bank Transfer</option>
+              </select>
 
               <label>WhatsApp par order kisko bhejna hai?</label>
               <select value={person} onChange={e=>setPerson(e.target.value)}>
