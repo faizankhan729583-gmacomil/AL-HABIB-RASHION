@@ -20,6 +20,41 @@ const DELIVERY_SLABS = [
   {max:10, charge:450}
 ];
 
+// Grocery items ko naam se sahi group mein rakhta hai. Admin ki di hui
+// khaas category hamesha pehle maani jati hai.
+const PRODUCT_GROUPS = [
+  {name:'Aata & Besan', icon:'🌾', match:/\b(atta|aata|flour|maida|besan|suji|sooji|dalia)\b/i},
+  {name:'Daal & Chanay', icon:'🫘', match:/\b(daal|dal|chana|chanay|channa|channay|lobia|rajma)\b/i},
+  {name:'Chawal (Rice)', icon:'🍚', match:/\b(rice|chawal|basmati|sella|kainat)\b/i},
+  {name:'Cheeni, Gur & Shakar', icon:'🍬', match:/\b(cheeni|chini|sugar|gur|shakar)\b/i},
+  {name:'Ghee & Cooking Oil', icon:'🫙', match:/\b(ghee|oil|banaspati)\b/i},
+  {name:'Chai & Doodh', icon:'☕', match:/\b(chai|tea|milk|doodh)\b/i},
+  {name:'Masala & Namak', icon:'🌶️', match:/\b(masala|masalay|namak|salt|mirch|haldi|dhania|zeera)\b/i}
+];
+const GENERIC_CATEGORY = /^(grocery|groceries|rashan|ration|kiryana|general|other)( items?)?$/i;
+
+function groupProducts(list, categories) {
+  const groups = new Map();
+  list.forEach(product=>{
+    const category = categories.find(c=>Number(c.id)===Number(product.category_id))?.name?.trim();
+    let name = category;
+    if(!category || GENERIC_CATEGORY.test(category)) {
+      const found = /hair|soap|shampoo/i.test(product.name) ? null
+        : PRODUCT_GROUPS.find(g=>g.match.test(product.name));
+      name = found?.name || category || 'Other Items';
+    }
+    if(!groups.has(name)) groups.set(name,[]);
+    groups.get(name).push(product);
+  });
+  const order = name=>{
+    const i = PRODUCT_GROUPS.findIndex(g=>g.name===name);
+    return i>=0 ? i : name==='Other Items' ? 999 : 100;
+  };
+  return Array.from(groups,([name,items])=>({
+    name, items, icon:PRODUCT_GROUPS.find(g=>g.name===name)?.icon || '🛍️'
+  })).sort((a,b)=>order(a.name)-order(b.name) || a.name.localeCompare(b.name));
+}
+
 function calculateDeliveryCharge(distance) {
   const km = Number(distance);
   if(!Number.isFinite(km) || km <= 0 || km > 10) return null;
@@ -278,6 +313,7 @@ function App() {
   const [editing,setEditing] = useState(null);
   const [newCategory,setNewCategory] = useState('');
   const [searchTerm,setSearchTerm] = useState('');
+  const [activeGroup,setActiveGroup] = useState('All');
   const [cartOpen,setCartOpen] = useState(false);
   const [submitting,setSubmitting] = useState(false);
   const [customize,setCustomize] = useState(false);
@@ -949,6 +985,11 @@ function App() {
     p.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  const productGroups = groupProducts(visibleProducts,categories);
+  const shownGroups = productGroups.some(g=>g.name===activeGroup)
+    ? productGroups.filter(g=>g.name===activeGroup)
+    : productGroups;
+
   if(page==='tracking') return (
     <main className="wrap">
       <header>
@@ -1596,25 +1637,46 @@ function App() {
             }}>← Back</button>
             <h2>{cartMode==='rashan'?'Customize Your Rashan':'Shop Products'}</h2>
           </div>
-          <section className="products">
-            {visibleProducts.map(p=>(
-              <article className="product product-card" key={p.id}>
-                {p.image_url
-                  ? <img src={p.image_url} alt={p.name}/>
-                  : <div className="no-image">🛍️</div>}
-                <b>{p.name}</b>
-                {p.description && <small>{p.description}</small>}
-                {p.brand_name && <small className="brand-name">{p.brand_name}</small>}
-                {cartMode==='normal' && <strong>Rs {Number(p.price||0).toLocaleString()}</strong>}
-                <div className="qty">
-                  <button onClick={()=>changeQty(p.id,-1)}>−</button>
-                  <strong>{qty[p.id]||0}</strong>
-                  <button onClick={()=>changeQty(p.id,1)}>+</button>
-                </div>
-              </article>
-            ))}
-            {!visibleProducts.length && <p>No products found.</p>}
-          </section>
+          {productGroups.length>1 && (
+            <nav className="category-chips" aria-label="Categories">
+              {[{name:'All',icon:'✨'},...productGroups].map(g=>(
+                <button type="button" key={g.name}
+                  className={(shownGroups.length===productGroups.length ? 'All' : activeGroup)===g.name ? 'chip-active' : ''}
+                  onClick={()=>setActiveGroup(g.name)}>
+                  <span>{g.icon}</span> {g.name==='All'?'Sab Items':g.name}
+                </button>
+              ))}
+            </nav>
+          )}
+
+          {shownGroups.map(group=>(
+            <section className="category-section" key={group.name}>
+              <h3 className="category-title">
+                <span>{group.icon}</span> {group.name}
+                <small>{group.items.length} items</small>
+              </h3>
+              <div className="products">
+                {group.items.map(p=>(
+                  <article className={'product product-card'+((qty[p.id]||0)>0?' in-cart':'')} key={p.id}>
+                    {p.image_url
+                      ? <img src={p.image_url} alt={p.name} loading="lazy"/>
+                      : <div className="no-image">{group.icon}</div>}
+                    <b>{p.name}</b>
+                    {p.description && <small>{p.description}</small>}
+                    {p.brand_name && <small className="brand-name">{p.brand_name}</small>}
+                    {cartMode==='normal' && <strong>Rs {Number(p.price||0).toLocaleString()}</strong>}
+                    <div className="qty">
+                      <button aria-label={'Remove '+p.name} onClick={()=>changeQty(p.id,-1)}>−</button>
+                      <strong>{qty[p.id]||0}</strong>
+                      <button aria-label={'Add '+p.name} onClick={()=>changeQty(p.id,1)}>+</button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          ))}
+          {!visibleProducts.length && <p className="empty-state">No products found.</p>}
+
           <button className="primary sticky-cart" onClick={()=>setCartOpen(true)}>
             View Cart ({products.filter(p=>(Number(qty[p.id])||0)>0).length} items)
           </button>
