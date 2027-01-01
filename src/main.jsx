@@ -269,6 +269,7 @@ function App() {
   const [email,setEmail] = useState('');
   const [password,setPassword] = useState('');
   const [message,setMessage] = useState('');
+  const [waLink,setWaLink] = useState('');
   const [trackingCode,setTrackingCode] = useState('');
   const [trackingMobile,setTrackingMobile] = useState('');
   const [trackingResult,setTrackingResult] = useState(null);
@@ -317,6 +318,16 @@ function App() {
   },[]);
 
   useEffect(()=>{ loadStore(); },[]);
+
+  // Admin ke naye orders har 20 second mein khud refresh hote hain.
+  useEffect(()=>{
+    if(!admin || page!=='admin') return;
+    const timer = window.setInterval(async ()=>{
+      const {data,error} = await supabase.from('orders').select('*').order('created_at',{ascending:false});
+      if(!error) setOrders(data||[]);
+    },20000);
+    return ()=>window.clearInterval(timer);
+  },[admin,page]);
 
   useEffect(()=>{
     if(session) checkAdmin();
@@ -787,39 +798,52 @@ function App() {
       return;
     }
 
-    const randomBytes = new Uint8Array(8);
-    window.crypto.getRandomValues(randomBytes);
-    const newTrackingCode = 'AH-' +
-      Array.from(randomBytes).map(b=>b.toString(16).padStart(2,'0')).join('').toUpperCase();
-
-    const order = {
-      tracking_code:newTrackingCode,
-      customer_name:name.trim(),
-      mobile:mobile.trim(),
-      house_number:houseNumber,
-      street,
-      area,
-      delivery_address:deliveryAddress,
-      delivery_instructions:deliveryInstructions,
-      order_type:cartMode,
-      items,
-      total,
-      delivery_charges:deliveryCharge,
-      delivery_distance_km:deliveryDistance,
-      calculated_delivery_charge:deliveryCharge,
-      delivery_adjustment_type:'none',
-      delivery_adjustment_amount:0,
-      payment_method:paymentMethod
-    };
-
+    // Popup blocker se bachne ke liye window click ke waqt hi kholte hain.
+    const waWindow = window.open('', '_blank');
+    if(waWindow) waWindow.opener = null;
+    setWaLink('');
     setSubmitting(true);
 
     try {
-      const {error} = await supabase.from('orders').insert(order);
+      const {data:created,error} = await supabase.rpc('create_order',{
+        p_customer_name:name.trim(),
+        p_mobile:mobile.trim(),
+        p_house_number:houseNumber,
+        p_street:street,
+        p_area:area,
+        p_delivery_address:deliveryAddress,
+        p_delivery_instructions:[deliveryInstructions,note].filter(Boolean).join(' | '),
+        p_order_type:cartMode,
+        p_payment_method:paymentMethod,
+        p_items:items.map(i=>({product_id:i.product_id,quantity:i.quantity}))
+      });
       if(error) {
+        waWindow?.close();
         alert('Order save nahi hua: '+error.message);
         return;
       }
+
+      const newTrackingCode = created.tracking_code;
+      const contact = contacts[Math.max(0,Math.min(Number(person)||0,contacts.length-1))];
+      const orderMessage = [
+        'AL HABIB STORE - NAYA ORDER',
+        'Tracking ID: '+newTrackingCode,
+        'Name: '+name.trim(),
+        'Mobile: '+mobile.trim(),
+        'Address: '+[houseNumber,street,area,deliveryAddress].filter(Boolean).join(', '),
+        'Instructions: '+([deliveryInstructions,note].filter(Boolean).join(' | ')||'None'),
+        '',
+        ...created.items.map(i=>'- '+i.name+' | Qty: '+i.quantity),
+        '',
+        cartMode==='normal'
+          ? 'Products Total: Rs '+Number(created.total).toLocaleString()
+          : 'Rashan amount: Store confirmation required',
+        'Delivery Charges: Rs '+Number(created.delivery_charges).toLocaleString(),
+        'Payment Method: '+paymentMethod
+      ].join('\n');
+      const waUrl = 'https://wa.me/'+contact.wa+'?text='+encodeURIComponent(orderMessage);
+      setWaLink(waUrl);
+      if(waWindow) waWindow.location.href = waUrl;
 
       const {data:trackingData,error:trackingLookupError} = await supabase.rpc('track_customer_order',{
         p_tracking_code:newTrackingCode,
@@ -835,9 +859,9 @@ function App() {
         created_at:new Date().toISOString(),
         delivery_type:'standard',
         delivery_estimate:'Order received. Delivery estimate will be confirmed by the store.',
-        items,
-        total,
-        delivery_charges:deliveryCharge
+        items:created.items,
+        total:created.total,
+        delivery_charges:created.delivery_charges
       };
 
       setTrackingCode(newTrackingCode);
@@ -861,6 +885,7 @@ function App() {
       setMessage('Order successfully saved!');
       setPage('tracking');
     } catch(error) {
+      waWindow?.close();
       alert('Order mein error: '+error.message);
     } finally {
       setSubmitting(false);
@@ -939,6 +964,11 @@ function App() {
           ← Back to Store
         </button>
         <h2>📦 Track Your Order</h2>
+        {waLink && (
+          <p className="notice">Order save ho gaya. Tracking ID note kar lein.{' '}
+            <a href={waLink} target="_blank" rel="noreferrer">WhatsApp par order bhejein</a>
+          </p>
+        )}
         <p>Apna Tracking ID aur order mein diya gaya mobile number enter karein.</p>
 
         <form onSubmit={trackOrder}>
