@@ -408,9 +408,19 @@ function App() {
       return;
     }
     setAdmin(true);
-    setPage('admin');
-    await loadAdminData();
+    // Admin page sirf admin link par (ya home screen wali app mein) khulta hai.
+    if(window.location.hash==='#admin' || window.matchMedia('(display-mode: standalone)').matches) {
+      setPage('admin');
+      await loadAdminData();
+    }
   }
+
+  useEffect(()=>{
+    if(admin && page==='login' && window.location.hash==='#admin') {
+      setPage('admin');
+      loadAdminData();
+    }
+  },[admin,page]);
 
   async function login(e) {
     e.preventDefault();
