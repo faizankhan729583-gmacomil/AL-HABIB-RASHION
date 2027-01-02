@@ -2,7 +2,7 @@ import React, {useEffect, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {supabase} from './supabase';
 import NotifyButton from './NotifyButton';
-import {ProductCard, groupSizes, PromoAdmin, SalesReport, InstallButton,
+import {ProductCard, groupSizes, PromoAdmin, SalesReport, InstallButton, BannerSlider,
   OrderActions, OrderHistory, rememberOrder, useFavourites, riderLink} from './Extras';
 import './style.css';
 
@@ -1621,6 +1621,12 @@ function App() {
 
       {!cartOpen && !searchTerm && (
         <>
+          <BannerSlider products={products} showPrice={cartMode==='normal'}
+            onAdd={id=>{
+              setCartMode('normal');
+              changeQty(id,1);
+              setMessage('Cart mein add ho gaya.');
+            }}>
           <section className="hero">
             <div className="hero-copy">
               <span className="hero-kicker">WELCOME TO AL HABIB STORE</span>
@@ -1633,6 +1639,7 @@ function App() {
             </div>
             <img className="hero-logo" src="/al-habib-logo-web.webp" alt=""/>
           </section>
+          </BannerSlider>
 
           <div className="repeat-card">
             <button type="button" onClick={()=>lastOrder ? repeatLastOrder()

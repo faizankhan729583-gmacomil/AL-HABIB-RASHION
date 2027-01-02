@@ -253,3 +253,53 @@ export function riderLink(o) {
     ...(o.items||[]).map(i=>'- '+i.name+(i.description?' ('+i.description+')':'')+' x '+i.quantity)
   ].join('\n'));
 }
+
+// Banner slider: pehli slide store ka banner, phir har product ki slide.
+export function BannerSlider({children, products, showPrice, onAdd}) {
+  const slides = groupSizes(products.filter(p=>p.image_url && p.in_stock!==false)).map(sizes=>sizes[0]);
+  const total = slides.length + 1;
+  const [index,setIndex] = useState(0);
+  const [paused,setPaused] = useState(false);
+  const [touchX,setTouchX] = useState(null);
+  const current = index % total;
+  const move = step => setIndex((current+step+total)%total);
+
+  useEffect(()=>{
+    if(paused || total<2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = window.setTimeout(()=>move(1), current===0 ? 6000 : 3500);
+    return ()=>window.clearTimeout(timer);
+  },[current,paused,total]);
+
+  const p = current>0 ? slides[current-1] : null;
+
+  return (
+    <div className="slider" aria-roledescription="carousel"
+      onMouseEnter={()=>setPaused(true)} onMouseLeave={()=>setPaused(false)}
+      onTouchStart={e=>{setPaused(true); setTouchX(e.touches[0].clientX);}}
+      onTouchEnd={e=>{
+        const distance = e.changedTouches[0].clientX - touchX;
+        if(Math.abs(distance)>40) move(distance<0 ? 1 : -1);
+        setPaused(false);
+      }}>
+      {!p ? children : (
+        <section className="slide" key={p.id}>
+          <div className="slide-copy">
+            <span>HAMARE PRODUCTS</span>
+            <h2>{p.name}</h2>
+            {(p.brand_name || p.description) && <p>{[p.brand_name,p.description].filter(Boolean).join(' • ')}</p>}
+            {showPrice && <strong>{rs(p.price)}</strong>}
+            <button type="button" onClick={()=>onAdd(p.id)}>🛒 Cart mein daalein</button>
+          </div>
+          <img src={p.image_url} alt={p.name}/>
+        </section>
+      )}
+      {total>1 && (
+        <>
+          <button type="button" className="slide-arrow prev" aria-label="Pichli slide" onClick={()=>move(-1)}>‹</button>
+          <button type="button" className="slide-arrow next" aria-label="Agli slide" onClick={()=>move(1)}>›</button>
+          <span className="slide-count">{current+1} / {total}</span>
+        </>
+      )}
+    </div>
+  );
+}
