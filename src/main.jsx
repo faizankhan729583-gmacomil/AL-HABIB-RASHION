@@ -141,11 +141,11 @@ function printOrderBill(order) {
   ${normal ? '<th>Rate</th><th>Subtotal</th>' : ''}
   </tr></thead><tbody>${rows}</tbody></table>
   <div class="totals">
-    ${normal ? `<p><span>Products Total</span><b>${money(subtotal)}</b></p>` :
+    ${normal || subtotal>0 ? `<p><span>Products Total</span><b>${money(subtotal)}</b></p>` :
       '<p><span>Rashan Amount</span><b>Store confirmation required</b></p>'}
     <p><span>Delivery Charges</span><b>${money(delivery)}</b></p>
     ${discount > 0 ? `<p><span>Delivery Discount</span><b>${money(discount)}</b></p>` : ''}
-    ${normal ? `<p class="final"><span>Final Payable</span><b>${money(finalAmount)}</b></p>` : ''}
+    ${normal || subtotal>0 ? `<p class="final"><span>Final Payable</span><b>${money(finalAmount)}</b></p>` : ''}
   </div>
   <div class="footer">
     <p>Thank you for shopping with AL HABIB STORE!</p>
@@ -307,6 +307,10 @@ function App() {
   const [password,setPassword] = useState('');
   const [message,setMessage] = useState('');
   const [orderPlaced,setOrderPlaced] = useState(false);
+  const [deliveryTime,setDeliveryTime] = useState('Jitni jaldi ho sake');
+  const [lastOrder,setLastOrder] = useState(()=>{
+    try { return JSON.parse(localStorage.getItem('alhabib_last_order') || 'null'); } catch { return null; }
+  });
   const [trackingCode,setTrackingCode] = useState('');
   const [trackingMobile,setTrackingMobile] = useState('');
   const [trackingResult,setTrackingResult] = useState(null);
@@ -682,6 +686,14 @@ function App() {
     if(!error) await loadAdminData();
   }
 
+  async function setRashanAmount(id,value) {
+    const total = Number(value);
+    if(!Number.isFinite(total) || total<=0) { setMessage('Sahi raqam likhein'); return; }
+    const {error} = await supabase.from('orders').update({total}).eq('id',id);
+    setMessage(error ? error.message : 'Rashan ki raqam save ho gayi');
+    if(!error) await loadAdminData();
+  }
+
   async function adjustDeliveryCharge(order,type) {
     const base = Number(
       order.calculated_delivery_charge ?? order.delivery_charges
@@ -866,7 +878,7 @@ function App() {
         p_street:street,
         p_area:area,
         p_delivery_address:deliveryAddress,
-        p_delivery_instructions:[deliveryInstructions,note].filter(Boolean).join(' | '),
+        p_delivery_instructions:['Delivery time: '+deliveryTime,deliveryInstructions,note].filter(Boolean).join(' | '),
         p_order_type:cartMode,
         p_payment_method:paymentMethod,
         p_items:items.map(i=>({product_id:i.product_id,quantity:i.quantity}))
@@ -878,6 +890,10 @@ function App() {
 
       const newTrackingCode = created.tracking_code;
       setOrderPlaced(true);
+      const saved = {trackingCode:newTrackingCode,mobile:mobile.trim(),mode:cartMode,
+        qty:Object.fromEntries(items.map(i=>[i.product_id,i.quantity]))};
+      setLastOrder(saved);
+      try { localStorage.setItem('alhabib_last_order',JSON.stringify(saved)); } catch {}
 
       const {data:trackingData,error:trackingLookupError} = await supabase.rpc('track_customer_order',{
         p_tracking_code:newTrackingCode,
@@ -1000,6 +1016,34 @@ function App() {
 
   function goHome() { openGroup('All'); }
 
+  function repeatLastOrder() {
+    const available = Object.fromEntries(Object.entries(lastOrder.qty)
+      .filter(([id])=>products.some(p=>String(p.id)===id)));
+    if(!Object.keys(available).length) { setMessage('Pichle order ke products ab available nahi.'); return; }
+    setQty(available);
+    setCartMode(lastOrder.mode);
+    setCartOpen(true);
+    window.scrollTo(0,0);
+  }
+
+  if(page==='policy') return (
+    <main className="wrap">
+      <section className="form">
+        <button onClick={()=>setPage('store')}>← Back to Store</button>
+        <h2>Delivery, Return aur Rabta</h2>
+        <h3>Delivery</h3>
+        <p>Delivery charges area ke faasle ke hisaab se checkout par dikhaye jate hain. Delivery ka waqt store confirm karta hai.</p>
+        <h3>Return / Exchange</h3>
+        <p>Saman lete waqt check karein. Ghalat ya kharab item ho to usi din rabta karein, store check karke badal dega ya raqam adjust karega.</p>
+        <h3>Aapki maloomat</h3>
+        <p>Naam, mobile aur address sirf order aur delivery ke liye istemal hote hain.</p>
+        <h3>Rabta</h3>
+        {contacts.map(c=><p key={c.wa}>{c.name}: <a href={'tel:'+c.phone.replace('-','')}>{c.phone}</a>{' · '}
+          <a href={'https://wa.me/'+c.wa} target="_blank" rel="noreferrer">WhatsApp</a></p>)}
+      </section>
+    </main>
+  );
+
   if(page==='tracking') return (
     <main className="wrap">
       <header>
@@ -1066,12 +1110,12 @@ function App() {
             ))}
             <p><b>Products Total:</b> Rs {Number(trackingResult.total||0).toLocaleString()}</p>
             <p><b>Delivery Charges:</b> Rs {Number(trackingResult.delivery_charges||0).toLocaleString()}</p>
-            {trackingResult.order_type==='normal' &&
+            {(trackingResult.order_type==='normal' || Number(trackingResult.total)>0) &&
               <h3>Final Payable: Rs {(Number(trackingResult.total||0)+Number(trackingResult.delivery_charges||0)).toLocaleString()}</h3>}
-            {trackingResult.order_type!=='normal' &&
+            {trackingResult.order_type!=='normal' && !(Number(trackingResult.total)>0) &&
               <p>Final rashan amount store confirmation par bataya jayega.</p>}
             <button type="button" className="primary bill-action"
-              onClick={()=>printOrderBill(trackingResult)}>
+              onClick={()=>printOrderBill({...trackingResult,mobile:trackingResult.mobile||trackingMobile.trim()})}>
               Print Bill / Save PDF
             </button>
             <NotifyButton key={trackingResult.tracking_code} role="customer"
@@ -1107,6 +1151,17 @@ function App() {
         <button onClick={logout}>Logout</button>
       </header>
 
+      <div className="stats">
+        {(()=>{
+          const today = d=>new Date(d).toLocaleDateString('en-CA',{timeZone:'Asia/Karachi'});
+          const todays = orders.filter(o=>today(o.created_at)===today(Date.now()) && o.status!=='Cancelled');
+          return [
+            ['Aaj ke orders',todays.length],
+            ['Pending',orders.filter(o=>(o.status||'Pending')==='Pending').length],
+            ['Aaj ki order value','Rs '+todays.reduce((sum,o)=>sum+(Number(o.total)||0)+(Number(o.delivery_charges)||0),0).toLocaleString()]
+          ].map(([label,value])=><div key={label}><small>{label}</small><b>{value}</b></div>);
+        })()}
+      </div>
       <NotifyButton role="admin"/>
       <nav className="admin-quick-nav">
         <button onClick={()=>setPage('store')}>View Store</button>
@@ -1324,6 +1379,16 @@ function App() {
             <p><b>Area:</b> {o.area||'-'}</p>
             <p><b>Complete Address:</b> {o.delivery_address||'-'}</p>
             <p><b>Instructions:</b> {o.delivery_instructions||'-'}</p>
+            {o.order_type!=='normal' && (
+              <form className="amount-form" onSubmit={e=>{
+                e.preventDefault();
+                setRashanAmount(o.id,e.target.elements.amount.value);
+              }}>
+                <label>Rashan ki final raqam (Rs, delivery ke baghair)</label>
+                <input name="amount" type="number" min="1" required defaultValue={Number(o.total)||''}/>
+                <button className="primary">Raqam save karein</button>
+              </form>
+            )}
 
             <h4>Order Products</h4>
             <div style={{overflowX:'auto'}}>
@@ -1443,6 +1508,18 @@ function App() {
             </div>
             <span aria-hidden="true">🛒</span>
           </section>
+
+          {lastOrder && (
+            <div className="repeat-card">
+              <button type="button" onClick={repeatLastOrder}>🔁 Pichla order dobara</button>
+              <button type="button" onClick={()=>{
+                setTrackingCode(lastOrder.trackingCode);
+                setTrackingMobile(lastOrder.mobile);
+                setTrackingResult(null);
+                setPage('tracking');
+              }}>📦 Aakhri order dekhein</button>
+            </div>
+          )}
 
           <nav className="category-circles" id="categories" aria-label="Categories">
             {[{name:'All',icon:'🛍️',items:[]},...groupProducts(products,categories)].map(g=>{
@@ -1565,6 +1642,14 @@ function App() {
 
               <textarea placeholder="Extra Order Note (Optional)"
                 value={note} onChange={e=>setNote(e.target.value)}/>
+
+              <label>Delivery kab chahiye?</label>
+              <select value={deliveryTime} onChange={e=>setDeliveryTime(e.target.value)}>
+                <option>Jitni jaldi ho sake</option>
+                <option>Aaj shaam (4 se 8 baje)</option>
+                <option>Kal subah (10 se 1 baje)</option>
+                <option>Kal shaam (4 se 8 baje)</option>
+              </select>
 
               <label>Payment Method (Required)</label>
               <select value={paymentMethod} onChange={e=>setPaymentMethod(e.target.value)}>
@@ -1698,6 +1783,7 @@ function App() {
         <b>AL HABIB STORE | Ibrahim Rice Traders</b>
         <p>
           <button className="admin-link" onClick={()=>setPage('tracking')}>Track Your Order</button>
+          <button className="admin-link" onClick={()=>{setPage('policy');window.scrollTo(0,0);}}>Return Policy & Contact</button>
         </p>
       </footer>
       {message && <p className="notice">{message}</p>}
