@@ -23,15 +23,16 @@ const DELIVERY_SLABS = [
 // Grocery items ko naam se sahi group mein rakhta hai. Admin ki di hui
 // khaas category hamesha pehle maani jati hai.
 const PRODUCT_GROUPS = [
-  {name:'Aata & Besan', icon:'🌾', match:/\b(atta|aata|flour|maida|besan|suji|sooji|dalia)\b/i},
+  {name:'Aata & Besan', icon:'🌾', match:/\b(atta|aata|flour|maida|besan|beson|suji|sooji|dalia)\b/i},
   {name:'Daal & Chanay', icon:'🫘', match:/\b(daal|dal|chana|chanay|channa|channay|lobia|rajma)\b/i},
   {name:'Chawal (Rice)', icon:'🍚', match:/\b(rice|chawal|basmati|sella|kainat)\b/i},
   {name:'Cheeni, Gur & Shakar', icon:'🍬', match:/\b(cheeni|chini|sugar|gur|shakar)\b/i},
   {name:'Ghee & Cooking Oil', icon:'🫙', match:/\b(ghee|oil|banaspati)\b/i},
   {name:'Chai & Doodh', icon:'☕', match:/\b(chai|tea|milk|doodh)\b/i},
+  {name:'Sharbat & Drinks', icon:'🥤', match:/\b(sharbat|rooh|roh|juice|drink)\b/i},
   {name:'Masala & Namak', icon:'🌶️', match:/\b(masala|masalay|namak|salt|mirch|haldi|dhania|zeera)\b/i}
 ];
-const GENERIC_CATEGORY = /^(grocery|groceries|rashan|ration|kiryana|general|other)( items?)?$/i;
+const GENERIC_CATEGORY = /^(food & rashan|grocery|groceries|rashan|ration|kiryana|general|other)( items?)?$/i;
 
 function groupProducts(list, categories) {
   const groups = new Map();
@@ -279,7 +280,7 @@ function App() {
       return JSON.parse(sessionStorage.getItem('alhabib_checkout_draft') || '{}');
     } catch { return {}; }
   });
-  const [cartMode,setCartMode] = useState('rashan');
+  const [cartMode,setCartMode] = useState('normal');
   const [person,setPerson] = useState('0');
   const [name,setName] = useState(checkoutDraft.name || '');
   const [mobile,setMobile] = useState(checkoutDraft.mobile || '');
@@ -990,6 +991,19 @@ function App() {
     ? productGroups.filter(g=>g.name===activeGroup)
     : productGroups;
 
+  const cartCount = products.filter(p=>(Number(qty[p.id])||0)>0).length;
+
+  function openGroup(name) {
+    setCartOpen(false);
+    setCartMode('normal');
+    setCustomize(false);
+    setSearchTerm('');
+    setActiveGroup(name);
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  function goHome() { openGroup('All'); }
+
   if(page==='tracking') return (
     <main className="wrap">
       <header>
@@ -1399,29 +1413,57 @@ function App() {
   );
 
   return (
-    <main className="wrap">
-      <header>
-        <div>
-          <div className="brand">AL HABIB STORE</div>
-          <h3>Everything You Need, All in One Place</h3>
-          <p>Presented by IBRAHIM RICE TRADERS</p>
+    <main className="wrap shop">
+      <div className="topbar">
+        <div className="topbar-row">
+          <div>
+            <div className="brand">AL HABIB STORE</div>
+            <small>Ibrahim Rice Traders</small>
+          </div>
+          <button type="button" className="help-button" onClick={()=>sendWhatsAppBackup(true)}>
+            WhatsApp Help
+          </button>
         </div>
-        <div className="head-actions">
-          <button onClick={()=>setPage('tracking')}>📦 Track Order</button>
-          <button onClick={()=>setCartOpen(true)}>🛒 Cart ({products.filter(p=>(Number(qty[p.id])||0)>0).length})</button>
-        </div>
-      </header>
+        <input className="search" aria-label="Search products" placeholder="🔍 Aata, daal, chawal dhoondein..."
+          value={searchTerm}
+          onChange={e=>{
+            setSearchTerm(e.target.value);
+            setActiveGroup('All');
+            setCartOpen(false);
+            setCartMode('normal');
+          }}/>
+      </div>
 
-      <section className="intro">
-        <h1>Welcome to AL HABIB STORE</h1>
-        <p>Your everyday shopping, made simple.</p>
-        <input className="search" placeholder="🔍 Search products..."
-          value={searchTerm} onChange={e=>setSearchTerm(e.target.value)}/>
-        <button type="button" className="whatsapp-order-button"
-          onClick={()=>sendWhatsAppBackup(true)}>
-          WhatsApp par Order / Help lein
-        </button>
-      </section>
+      {!cartOpen && !searchTerm && (
+        <>
+          <section className="banner">
+            <div>
+              <h1>Ghar ka Rashan, Ghar tak</h1>
+              <p>Everything You Need, All in One Place</p>
+              <button type="button" onClick={()=>{setCartMode('rashan');setCustomize(false);}}>
+                Rashan Packages dekhein
+              </button>
+            </div>
+            <span aria-hidden="true">🛒</span>
+          </section>
+
+          <nav className="category-circles" id="categories" aria-label="Categories">
+            {[{name:'All',icon:'🛍️',items:[]},...groupProducts(products,categories)].map(g=>{
+              const photo = g.items.find(p=>p.image_url)?.image_url;
+              return (
+                <button type="button" key={g.name}
+                  className={cartMode==='normal' && activeGroup===g.name ? 'circle-active' : ''}
+                  onClick={()=>openGroup(g.name)}>
+                  <span className="circle">
+                    {photo ? <img src={photo} alt=""/> : g.icon}
+                  </span>
+                  <span>{g.name==='All'?'Sab Items':g.name}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </>
+      )}
 
       {!cartOpen && (
         <section className="mode-choices">
@@ -1630,23 +1672,11 @@ function App() {
         </>
       ) : (
         <>
-          <div className="section-heading">
-            <button onClick={()=>{
-              if(cartMode==='rashan') setCustomize(false);
-              else setCartMode('rashan');
-            }}>← Back</button>
-            <h2>{cartMode==='rashan'?'Customize Your Rashan':'Shop Products'}</h2>
-          </div>
-          {productGroups.length>1 && (
-            <nav className="category-chips" aria-label="Categories">
-              {[{name:'All',icon:'✨'},...productGroups].map(g=>(
-                <button type="button" key={g.name}
-                  className={(shownGroups.length===productGroups.length ? 'All' : activeGroup)===g.name ? 'chip-active' : ''}
-                  onClick={()=>setActiveGroup(g.name)}>
-                  <span>{g.icon}</span> {g.name==='All'?'Sab Items':g.name}
-                </button>
-              ))}
-            </nav>
+          {cartMode==='rashan' && (
+            <div className="section-heading">
+              <button onClick={()=>setCustomize(false)}>← Back</button>
+              <h2>Customize Your Rashan</h2>
+            </div>
           )}
 
           {shownGroups.map(group=>(
@@ -1677,9 +1707,6 @@ function App() {
           ))}
           {!visibleProducts.length && <p className="empty-state">No products found.</p>}
 
-          <button className="primary sticky-cart" onClick={()=>setCartOpen(true)}>
-            View Cart ({products.filter(p=>(Number(qty[p.id])||0)>0).length} items)
-          </button>
         </>
       )}
 
@@ -1692,6 +1719,18 @@ function App() {
         </p>
       </footer>
       {message && <p className="notice">{message}</p>}
+
+      <nav className="bottom-nav" aria-label="Main menu">
+        <button type="button" onClick={goHome}><span>🏠</span>Home</button>
+        <button type="button" onClick={()=>{
+          goHome();
+          window.setTimeout(()=>document.getElementById('categories')?.scrollIntoView({behavior:'smooth',block:'center'}),100);
+        }}><span>🗂️</span>Categories</button>
+        <button type="button" onClick={()=>{setCartOpen(true);window.scrollTo(0,0);}}>
+          <span>🛒</span>Cart{cartCount>0 && <b className="badge">{cartCount}</b>}
+        </button>
+        <button type="button" onClick={()=>setPage('tracking')}><span>📦</span>Track</button>
+      </nav>
     </main>
   );
 }
