@@ -1,7 +1,33 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<rect width="512" height="512" rx="100" fill="#075b42"/>
-<path d="M130 190h252l-22 220H152z" fill="#fff"/>
-<path d="M190 190c0-88 132-88 132 0" fill="none" stroke="#fff" stroke-width="25" stroke-linecap="round"/>
-<text x="256" y="300" font-family="Arial,sans-serif" font-size="76" font-weight="bold" text-anchor="middle" fill="#075b42">AH</text>
-<text x="256" y="365" font-family="Arial,sans-serif" font-size="29" font-weight="bold" text-anchor="middle" fill="#075b42">STORE</text>
+<defs>
+ <linearGradient id="o" x2="0" y2="1"><stop stop-color="#ffb21c"/><stop offset="1" stop-color="#f05218"/></linearGradient>
+ <linearGradient id="g" x2="0" y2="1"><stop stop-color="#16865a"/><stop offset="1" stop-color="#075b42"/></linearGradient>
+</defs>
+<rect width="512" height="512" rx="92" fill="url(#o)"/>
+<circle cx="256" cy="248" r="218" fill="#fff8e6" stroke="#075b42" stroke-width="12"/>
+<circle cx="256" cy="248" r="199" fill="none" stroke="#e8a52a" stroke-width="5"/>
+<defs>
+ <path id="storeNameArc" d="M 78,250 A 178,178 0 0 0 434,250" fill="none"/>
+</defs>
+<text font-family="Arial,sans-serif" font-size="37" font-weight="900"
+ text-anchor="middle" fill="#075b42" letter-spacing="1">
+ <textPath href="#storeNameArc" startOffset="50%">AL HABIB STORE</textPath>
+</text>
+<path d="M133 180h246v105H133z" fill="#8b4d20"/>
+<path d="M145 177h222v35H145z" fill="#fff3d0"/>
+<path d="M145 177h37v35h-37m74-35h37v35h-37m74-35h37v35h-37" fill="#16865a"/>
+<path d="M153 220h206v78H153z" fill="#a86b35"/>
+<path d="M170 235h172v54H170z" fill="#f6d89b"/>
+<path d="M185 246h25v43h-25m42-43h25v43h-25m42-43h25v43h-25" fill="#8a4c20"/>
+<path d="M115 307h282l-27 91H158z" fill="url(#g)" stroke="#064b37" stroke-width="8" stroke-linejoin="round"/>
+<path d="M115 307l-28-57h-35" fill="none" stroke="#16865a" stroke-width="18" stroke-linecap="round"/>
+<circle cx="183" cy="408" r="23" fill="#172b27"/><circle cx="183" cy="408" r="10" fill="#ddd"/>
+<circle cx="332" cy="408" r="23" fill="#172b27"/><circle cx="332" cy="408" r="10" fill="#ddd"/>
+<path d="M178 294l-5-55h48l8 55m-2 0l4-70h43l-3 70m7 0l5-53h45l-5 53" fill="#e9c17b" stroke="#8b5a25" stroke-width="4"/>
+<text x="197" y="275" font-family="Arial" font-size="18" font-weight="bold" fill="#624019">ATTA</text>
+<text x="249" y="268" font-family="Arial" font-size="17" font-weight="bold" fill="#075b42">GHEE</text>
+<text x="302" y="275" font-family="Arial" font-size="18" font-weight="bold" fill="#075b42">RICE</text>
+<path d="M55 424h402v48H55z" rx="12" fill="#075b42" stroke="#e5aa32" stroke-width="4"/>
+<text x="256" y="454" font-family="Arial" font-size="20" font-weight="bold" text-anchor="middle" fill="#fff8e6">Everything You Need, All in One Place</text>
+<text x="256" y="492" font-family="Arial" font-size="15" font-weight="bold" text-anchor="middle" fill="#075b42">IBRAHIM RICE TRADERS</text>
 </svg>

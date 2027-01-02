@@ -1580,6 +1580,15 @@ function App() {
   return (
     <main className="wrap shop">
       <header className="site-header">
+        <svg className="site-waves" viewBox="0 0 1200 190" preserveAspectRatio="none" aria-hidden="true">
+          <path fill="#fbe7b5" d="M0 0H330C230 40 260 120 150 150 90 166 30 150 0 130z"/>
+          <path fill="#f8a62b" d="M0 104C90 190 260 176 420 190H0z"/>
+          <path fill="#0f6b30" d="M0 128C90 196 230 178 330 190H0z"/>
+          <path fill="#fbe7b5" d="M1200 0H900c100 40 80 130 190 140 50 4 90-10 110-30z"/>
+          <path fill="#f8a62b" d="M1200 62C1120 170 960 140 800 190h400z"/>
+          <path fill="#0f6b30" d="M1200 92C1130 184 990 162 880 190h320z"/>
+          <path fill="#8cc63f" d="M1122 166c4-34 30-50 62-48-4 32-28 52-62 48z"/>
+        </svg>
         <img className="site-logo" src="/al-habib-logo-web.webp" alt="AL HABIB STORE logo"/>
         <div className="site-title">
           <div className="site-name">AL HABIB STORE</div>
@@ -1595,14 +1604,14 @@ function App() {
             setCartMode('normal');
           }}/>
         <nav className="site-menu" aria-label="Store menu">
-          <button type="button" onClick={goHome}>🏠 Home</button>
+          <button type="button" onClick={goHome}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg>Home</button>
           <button type="button" onClick={()=>{
             goHome();
             window.setTimeout(()=>document.getElementById('shop')?.scrollIntoView({behavior:'smooth'}),100);
-          }}>🛒 Shop</button>
-          <button type="button" onClick={()=>{setPage('offers');window.scrollTo(0,0);}}>🏷️ Offers</button>
-          <button type="button" onClick={()=>setPage('tracking')}>📋 Orders</button>
-          <button type="button" onClick={()=>{setPage('account');window.scrollTo(0,0);}}>👤 Account</button>
+          }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h3l.7 3H22l-2.5 9H8L5 5H3zm6 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm9 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>Shop</button>
+          <button type="button" onClick={()=>{setPage('offers');window.scrollTo(0,0);}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8l10 10-8 8L3 11zm4 2.5a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2z"/></svg>Offers</button>
+          <button type="button" onClick={()=>setPage('tracking')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h3v3H3zm5 0h13v3H8zM3 10.5h3v3H3zm5 0h13v3H8zM3 16h3v3H3zm5 0h13v3H8z"/></svg>Orders</button>
+          <button type="button" onClick={()=>{setPage('account');window.scrollTo(0,0);}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM3 21c0-4 4-6 9-6s9 2 9 6z"/></svg>Account</button>
         </nav>
         <div className="site-actions">
           <button type="button" className="site-wa" onClick={()=>sendWhatsAppBackup(true)}>WhatsApp Help</button>
@@ -1622,21 +1631,17 @@ function App() {
               </button>
               <small>Presented by IBRAHIM RICE TRADERS</small>
             </div>
-            <img className="hero-art" src="/al-habib-banner-web.webp" alt="Atta, rice, oil, pulses and vegetables"/>
             <img className="hero-logo" src="/al-habib-logo-web.webp" alt=""/>
           </section>
 
-          {lastOrder && (
-            <div className="repeat-card">
-              <button type="button" onClick={repeatLastOrder}>🔁 Pichla order dobara</button>
-              <button type="button" onClick={()=>{
-                setTrackingCode(lastOrder.trackingCode);
-                setTrackingMobile(lastOrder.mobile);
-                setTrackingResult(null);
-                setPage('tracking');
-              }}>📦 Aakhri order dekhein</button>
-            </div>
-          )}
+          <div className="repeat-card">
+            <button type="button" onClick={()=>lastOrder ? repeatLastOrder()
+              : setMessage('Abhi is phone se koi order nahi hua.')}>🔁 Pichla order dobara</button>
+            <button type="button" onClick={()=>{
+              if(!lastOrder) { setPage('tracking'); return; }
+              openHistory({code:lastOrder.trackingCode,mobile:lastOrder.mobile});
+            }}>📦 Aakhri order dekhein</button>
+          </div>
 
           <nav className="category-circles" id="categories" aria-label="Categories">
             {[{name:'All',icon:'🛍️',items:[]},...groupProducts(products,categories)].map(g=>{
