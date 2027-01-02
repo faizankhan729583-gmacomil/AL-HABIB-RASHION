@@ -356,6 +356,16 @@ function App() {
 
   useEffect(()=>{ loadStore(); },[]);
 
+  // Admin login sirf link ke aakhir mein #admin lagane se khulta hai.
+  useEffect(()=>{
+    const openAdmin = ()=>{
+      if(window.location.hash==='#admin') setPage(current=>current==='admin' ? current : 'login');
+    };
+    openAdmin();
+    window.addEventListener('hashchange',openAdmin);
+    return ()=>window.removeEventListener('hashchange',openAdmin);
+  },[]);
+
   // Admin ke naye orders har 20 second mein khud refresh hote hain.
   useEffect(()=>{
     if(!admin || page!=='admin') return;
@@ -1715,7 +1725,6 @@ function App() {
         <b>AL HABIB STORE | Ibrahim Rice Traders</b>
         <p>
           <button className="admin-link" onClick={()=>setPage('tracking')}>Track Your Order</button>
-          <button className="admin-link" onClick={()=>setPage('login')}>Admin Login</button>
         </p>
       </footer>
       {message && <p className="notice">{message}</p>}
