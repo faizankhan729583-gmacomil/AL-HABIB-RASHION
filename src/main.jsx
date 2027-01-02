@@ -306,7 +306,7 @@ function App() {
   const [email,setEmail] = useState('');
   const [password,setPassword] = useState('');
   const [message,setMessage] = useState('');
-  const [waLink,setWaLink] = useState('');
+  const [orderPlaced,setOrderPlaced] = useState(false);
   const [trackingCode,setTrackingCode] = useState('');
   const [trackingMobile,setTrackingMobile] = useState('');
   const [trackingResult,setTrackingResult] = useState(null);
@@ -856,10 +856,6 @@ function App() {
       return;
     }
 
-    // Popup blocker se bachne ke liye window click ke waqt hi kholte hain.
-    const waWindow = window.open('', '_blank');
-    if(waWindow) waWindow.opener = null;
-    setWaLink('');
     setSubmitting(true);
 
     try {
@@ -876,32 +872,12 @@ function App() {
         p_items:items.map(i=>({product_id:i.product_id,quantity:i.quantity}))
       });
       if(error) {
-        waWindow?.close();
         alert('Order save nahi hua: '+error.message);
         return;
       }
 
       const newTrackingCode = created.tracking_code;
-      const contact = contacts[Math.max(0,Math.min(Number(person)||0,contacts.length-1))];
-      const orderMessage = [
-        'AL HABIB STORE - NAYA ORDER',
-        'Tracking ID: '+newTrackingCode,
-        'Name: '+name.trim(),
-        'Mobile: '+mobile.trim(),
-        'Address: '+[houseNumber,street,area,deliveryAddress].filter(Boolean).join(', '),
-        'Instructions: '+([deliveryInstructions,note].filter(Boolean).join(' | ')||'None'),
-        '',
-        ...created.items.map(i=>'- '+i.name+' | Qty: '+i.quantity),
-        '',
-        cartMode==='normal'
-          ? 'Products Total: Rs '+Number(created.total).toLocaleString()
-          : 'Rashan amount: Store confirmation required',
-        'Delivery Charges: Rs '+Number(created.delivery_charges).toLocaleString(),
-        'Payment Method: '+paymentMethod
-      ].join('\n');
-      const waUrl = 'https://wa.me/'+contact.wa+'?text='+encodeURIComponent(orderMessage);
-      setWaLink(waUrl);
-      if(waWindow) waWindow.location.href = waUrl;
+      setOrderPlaced(true);
 
       const {data:trackingData,error:trackingLookupError} = await supabase.rpc('track_customer_order',{
         p_tracking_code:newTrackingCode,
@@ -943,7 +919,6 @@ function App() {
       setMessage('Order successfully saved!');
       setPage('tracking');
     } catch(error) {
-      waWindow?.close();
       alert('Order mein error: '+error.message);
     } finally {
       setSubmitting(false);
@@ -1036,14 +1011,12 @@ function App() {
       </header>
 
       <section className="form tracking-section">
-        <button onClick={()=>{setPage('store');setTrackingResult(null);setTrackingError('');}}>
+        <button onClick={()=>{setPage('store');setTrackingResult(null);setTrackingError('');setOrderPlaced(false);}}>
           ← Back to Store
         </button>
         <h2>📦 Track Your Order</h2>
-        {waLink && (
-          <p className="notice">Order save ho gaya. Tracking ID note kar lein.{' '}
-            <a href={waLink} target="_blank" rel="noreferrer">WhatsApp par order bhejein</a>
-          </p>
+        {orderPlaced && (
+          <p className="notice">✅ Aapka order lag gaya hai! Neeche di hui Tracking ID note kar lein.</p>
         )}
         <p>Apna Tracking ID aur order mein diya gaya mobile number enter karein.</p>
 
@@ -1609,15 +1582,6 @@ function App() {
                 </div>
               )}
 
-              <label>WhatsApp par order kisko bhejna hai?</label>
-              <select value={person} onChange={e=>setPerson(e.target.value)}>
-                {contacts.map((c,i)=>(
-                  <option key={c.wa} value={i}>
-                    {c.name} — {c.phone}
-                  </option>
-                ))}
-              </select>
-
               <div className="checkout-total">
                 <h3>Order Summary</h3>
 
@@ -1653,15 +1617,10 @@ function App() {
                 )}
               </div>
 
-              <button type="button" className="whatsapp-order-button"
-                onClick={()=>sendWhatsAppBackup(false)}>
-                WhatsApp Backup Order Bhejein
-              </button>
-
               <button className="primary"
                 disabled={submitting}
                 onClick={sendOrder}>
-                {submitting ? 'Please wait — Saving Order...' : 'Confirm Order & Share on WhatsApp'}
+                {submitting ? 'Please wait — Saving Order...' : 'Confirm Order'}
               </button>
             </>
           )}

@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import {supabase} from './supabase';
 
 const toBytes = value => {
@@ -19,8 +19,37 @@ export default function NotifyButton({role, trackingCode, mobile}) {
   const [status,setStatus] = useState('');
   const [busy,setBusy] = useState(false);
 
+  const [enabled,setEnabled] = useState(false);
+  const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+
+  // Is phone par subscription server ko bhejta hai.
+  async function register() {
+    const {publicKey} = await callPush({action:'key'});
+    const registration = await navigator.serviceWorker.ready;
+    const subscription = await registration.pushManager.getSubscription()
+      || await registration.pushManager.subscribe({
+        userVisibleOnly:true, applicationServerKey:toBytes(publicKey)
+      });
+    await callPush({
+      action:'subscribe', role, subscription:subscription.toJSON(),
+      tracking_code:trackingCode, mobile
+    });
+    setEnabled(true);
+  }
+
+  // Permission ek dafa mil chuki ho to dobara button dabane ki zaroorat nahi.
+  useEffect(()=>{
+    if(supported && Notification.permission==='granted') {
+      setEnabled(true);
+      register().catch(error=>{
+        setEnabled(false);
+        setStatus('Notification on nahi hui: '+error.message);
+      });
+    }
+  },[role,trackingCode]);
+
   async function enable() {
-    if(!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+    if(!supported) {
       setStatus('Is browser mein notification nahi chalti. iPhone par pehle "Add to Home Screen" karein.');
       return;
     }
@@ -31,23 +60,15 @@ export default function NotifyButton({role, trackingCode, mobile}) {
         setStatus('Permission nahi mili. Browser settings mein notifications Allow karein.');
         return;
       }
-      const {publicKey} = await callPush({action:'key'});
-      const registration = await navigator.serviceWorker.ready;
-      const subscription = await registration.pushManager.getSubscription()
-        || await registration.pushManager.subscribe({
-          userVisibleOnly:true, applicationServerKey:toBytes(publicKey)
-        });
-      await callPush({
-        action:'subscribe', role, subscription:subscription.toJSON(),
-        tracking_code:trackingCode, mobile
-      });
-      setStatus('✅ Notifications on ho gayi hain.');
+      await register();
     } catch(error) {
       setStatus('Notification on nahi hui: '+error.message);
     } finally {
       setBusy(false);
     }
   }
+
+  if(enabled) return <small>🔔 Notifications on hain</small>;
 
   return (
     <div>
