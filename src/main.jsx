@@ -1,6 +1,7 @@
 import React, {useEffect, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {supabase} from './supabase';
+import NotifyButton from './NotifyButton';
 import './style.css';
 
 const contacts = [
@@ -1090,6 +1091,8 @@ function App() {
               onClick={()=>printOrderBill(trackingResult)}>
               Print Bill / Save PDF
             </button>
+            <NotifyButton key={trackingResult.tracking_code} role="customer"
+              trackingCode={trackingResult.tracking_code} mobile={trackingMobile}/>
           </div>
         )}
       </section>
@@ -1121,6 +1124,7 @@ function App() {
         <button onClick={logout}>Logout</button>
       </header>
 
+      <NotifyButton role="admin"/>
       <nav className="admin-quick-nav">
         <button onClick={()=>setPage('store')}>View Store</button>
         <button onClick={()=>document.getElementById('admin-product-form')?.scrollIntoView({behavior:'smooth'})}>Add Product</button>
