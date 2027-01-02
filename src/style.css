@@ -163,3 +163,179 @@ body{background:#f1f3f2}
 .report{width:100%;border-collapse:collapse;text-align:left;font-size:14px}
 .report th,.report td{padding:7px;border-bottom:1px solid var(--line)}
 .fav{position:absolute;top:6px;right:6px;border:0;background:#ffffffd9;border-radius:50%;width:32px;height:32px;padding:0}.product-card{position:relative}
+
+
+/* AL HABIB STORE unified orange, green and cream branding */
+.store-brand-lockup{display:flex;align-items:center;gap:12px;min-width:0}
+.store-header-logo{width:64px;height:64px;object-fit:contain;border-radius:14px;flex:0 0 auto;box-shadow:0 2px 8px #0002}
+.store-brand-lockup .brand{color:#fff8e6}
+.store-brand-lockup small{display:block;color:#fff4d8}
+.store-brand-lockup .store-presented{font-size:10px;color:#ffcf75;font-weight:700;letter-spacing:.3px}
+.topbar{background:linear-gradient(110deg,#075b42,#16865a 72%,#f47720)}
+@media(max-width:600px){
+  .store-header-logo{width:52px;height:52px}
+  .store-brand-lockup{gap:9px}
+  .store-brand-lockup .brand{font-size:18px}
+  .store-brand-lockup .store-presented{font-size:9px}
+}
+
+
+/* AL HABIB STORE - complete branded shopping environment */
+.topbar{
+  background:linear-gradient(110deg,#fff8e6 0%,#fffdf5 72%,#ffe2a4 100%);
+  color:#075b42;
+  border:1px solid #e8c46d;
+  box-shadow:0 5px 18px #075b421c;
+}
+.topbar .brand{color:#075b42;font-size:clamp(21px,3vw,30px);font-weight:900;letter-spacing:.4px}
+.topbar small{color:#315b43}
+.store-header-logo{width:78px;height:78px;border:3px solid #e6ad36;border-radius:50%;background:#fff8e6}
+.store-brand-lockup .store-presented{color:#a64b13;font-weight:800}
+.banner{
+  position:relative;overflow:hidden;isolation:isolate;
+  min-height:220px;padding:25px 30px;
+  background:linear-gradient(110deg,#064b36 0%,#08744c 58%,#e97819 100%);
+  border:3px solid #e7ae36;
+  box-shadow:0 8px 22px #075b4226;
+}
+.banner:before{
+  content:"";position:absolute;z-index:-1;
+  width:280px;height:280px;right:8%;top:-120px;
+  border:2px solid #ffffff30;border-radius:50%;
+  box-shadow:0 0 0 24px #ffffff0b,0 0 0 48px #ffffff08;
+}
+.banner-copy{max-width:70%;position:relative;z-index:1}
+.banner-kicker{display:inline-block;color:#ffdb86;font-size:11px;font-weight:900;letter-spacing:1.3px;margin-bottom:8px}
+.banner h1{color:#fff8e6;font-size:clamp(27px,5vw,43px);line-height:1.08;text-shadow:0 2px 5px #0004}
+.banner p{color:#fff;font-weight:700;font-size:14px;margin:10px 0 16px}
+.banner button{background:#ffb52b;color:#075b42;border:2px solid #fff1c9;font-weight:900;padding:11px 19px}
+.banner-copy>small{display:block;margin-top:12px;color:#ffdf9c;font-weight:700;font-size:10px}
+.banner-logo{width:clamp(105px,18vw,170px);height:auto;max-width:30%;border-radius:25%;background:#fff8e6;border:4px solid #f6c34f;box-shadow:0 8px 25px #002d1f66}
+.bill-brand-header,.bill-brand-header *{
+  -webkit-print-color-adjust:exact;print-color-adjust:exact;
+}
+@media(max-width:600px){
+  .store-header-logo{width:55px;height:55px}
+  .banner{min-height:175px;padding:18px 15px}
+  .banner-copy{max-width:72%}
+  .banner-logo{max-width:27%}
+  .banner p{font-size:12px}
+}
+
+/* AL HABIB STORE - Premium storefront finish */
+body{background:#f8f7f1}
+.shop{padding-bottom:100px}
+.topbar{border-radius:0 0 20px 20px}
+.store-brand-lockup .brand{font-weight:900;letter-spacing:.6px}
+.search{background:#fff;border:1px solid #e7d8b5;box-shadow:0 3px 12px #72551b12}
+.category-circles{scrollbar-width:none;border:1px solid #eee4cd;box-shadow:0 4px 14px #4935150b}
+.category-circles button{font-weight:700}
+.circle{background:#fff8e8;border:2px solid #e7c36d}
+.shop .category-section{background:#fff;border:1px solid #eee8d9;border-radius:18px;padding:16px;box-shadow:0 5px 18px #4935150a}
+.category-title{color:#075b42;border-bottom:2px solid #f0dfb8;padding-bottom:11px;font-weight:850}
+.category-title>span{width:36px;height:36px;display:grid;place-items:center;background:#fff5dc;border-radius:11px}
+.shop .category-section .products{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:13px}
+.shop .product-card{height:100%;padding:11px;border:1px solid #eee9dd;border-radius:15px;background:#fff;box-shadow:0 3px 12px #253b2c0b;transition:transform .18s,box-shadow .18s}
+.shop .product-card:hover{transform:translateY(-2px);box-shadow:0 7px 18px #253b2c16}
+.shop .product-card img,.shop .product-card .no-image{height:145px;border-radius:11px;background:#faf9f4}
+.shop .product-card>b{color:#193b2b;font-size:14px;line-height:1.4}
+.shop .product-card>strong{color:#08734c;font-size:17px}
+.shop .product-card .qty{margin-top:auto}
+.shop .product-card .qty button{border-radius:10px}
+.mode-choices{border-color:#eee2c5}
+.mode-choices button{font-weight:800}
+.mode-choices button.mode-active{background:linear-gradient(110deg,#075b42,#13865a);box-shadow:0 3px 10px #075b4233}
+.package-card{border-color:#eee2c5;box-shadow:0 5px 16px #4935150c}
+.bottom-nav{border-top:2px solid #e9d49e;box-shadow:0 -5px 20px #193b2b12;padding-top:7px}
+.bottom-nav button{color:#52675b;font-weight:700}
+.bottom-nav button span{font-size:21px}
+.bottom-nav button:active{color:#08734c}
+footer{margin-top:28px;padding:20px;border-radius:16px;background:#075b42;color:#fff;text-align:center}
+footer p{color:#e2f0e8}
+footer .admin-link{margin:4px;background:#fff8e6;color:#075b42;border-color:#e7c36d}
+@media(max-width:600px){
+ .shop .category-section{padding:12px;margin:12px 0}
+ .shop .category-section .products{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .shop .product-card{padding:8px}
+ .shop .product-card img,.shop .product-card .no-image{height:112px}
+ .shop .product-card>b{font-size:12px}
+ .shop .product-card>strong{font-size:15px}
+ .bottom-nav button{font-size:10px}
+}
+
+.install-app-button{
+  display:block;
+  width:100%;
+  max-width:420px;
+  margin:12px auto;
+  padding:13px 20px;
+  border:2px solid #d9a93f;
+  border-radius:999px;
+  background:linear-gradient(100deg,#075b42,#11865a);
+  color:#fff;
+  font-weight:900;
+  box-shadow:0 4px 14px #075b4230;
+}
+.install-app-button:hover{background:#064b36;color:#fff}
+
+/* Grocery hero image */
+.banner{
+  min-height:245px;
+  background:linear-gradient(90deg,#064b36 0%,#08744c 38%,#08744c 100%);
+}
+.banner-products-image{
+  width:55%;
+  height:215px;
+  object-fit:cover;
+  object-position:center;
+  border:2px solid #f6c34f;
+  border-radius:15px;
+  box-shadow:0 6px 20px #002d1f40;
+}
+.banner-copy{max-width:45%}
+@media(max-width:600px){
+  .banner{min-height:180px;padding:15px 12px;gap:8px}
+  .banner-copy{max-width:48%}
+  .banner-products-image{width:52%;height:145px}
+  .banner h1{font-size:23px}
+}
+
+/* Header aur banner (naya layout) */
+.site-header{display:grid;grid-template-columns:170px minmax(0,1fr) 170px;grid-template-areas:"logo title actions" "logo search actions" "logo menu actions";align-items:center;column-gap:16px;row-gap:6px;margin:-16px -16px 10px;padding:10px 20px;border-radius:0 0 22px 22px;border-bottom:3px solid #e9b949;background:linear-gradient(115deg,#f7a32a 0 8%,#fff6e2 8% 83%,#f7a32a 83% 86%,#17803d 86%);box-shadow:none;color:#0b5d33}
+.site-logo{grid-area:logo;width:160px;height:160px;border-radius:50%}
+.site-title{grid-area:title;text-align:center}
+.site-name{font-size:38px;font-weight:900;line-height:1.1;color:#0b5d33}
+.site-tag{font-style:italic;font-weight:700;font-size:17px}
+.site-pill{display:inline-block;background:#e8760f;color:#fff;border-radius:99px;padding:3px 14px;font-size:12px;font-weight:800}
+.site-header .site-search{grid-area:search;margin:0 auto;max-width:720px;border-radius:99px;border:1px solid #f0dcae;box-shadow:var(--shadow)}
+.site-menu{grid-area:menu;display:flex;justify-content:center;gap:4px}
+.site-menu button{border:0;background:transparent;padding:6px 14px;font-size:14px;white-space:nowrap}
+.site-actions{grid-area:actions;justify-self:end;align-self:start;display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.site-actions button{width:auto;margin:0;padding:9px 16px;border-radius:99px;font-size:13px;white-space:nowrap}
+.site-wa{background:#1fa855;border-color:#1fa855;color:#fff}
+.site-wa:hover{background:#178a45}
+.site-actions .install-app-button{display:block;background:#fff;color:#0b5d33;border:2px solid #0b5d33;box-shadow:none}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) 190px;align-items:center;gap:12px;border-radius:18px;overflow:hidden;background:linear-gradient(100deg,#0a5c2c,#358a24 55%,#f79a1c);color:#fff;border:2px solid #e9b949;padding-right:12px}
+.hero-copy{padding:16px 0 16px 22px}
+.hero-kicker{color:#ffd94a;font-size:12px;font-weight:900;letter-spacing:1px}
+.hero h1{margin:6px 0;font-size:clamp(24px,3.2vw,38px);line-height:1.1;color:#fff}
+.hero p{margin:6px 0;font-weight:700;font-size:14px}
+.hero button{background:#ffc928;border-color:#ffc928;color:#0b4a24;border-radius:99px;font-size:13px}
+.hero button:hover{background:#ffd75e}
+.hero small{display:block;margin-top:8px;color:#fff1c2;font-size:11px}
+.hero-art{display:block;width:100%;height:230px;object-fit:cover;object-position:right center;border-radius:14px}
+.hero-logo{width:180px;height:180px;border-radius:50%}
+@media(max-width:820px){
+  .site-header{grid-template-columns:82px minmax(0,1fr);grid-template-areas:"logo title" "search search" "menu menu" "actions actions";margin:-9px -9px 10px;padding:10px;column-gap:8px}
+  .site-logo{width:82px;height:82px}
+  .site-name{font-size:22px}
+  .site-tag{font-size:11px}
+  .site-pill{font-size:9px;padding:3px 8px}
+  .site-menu{justify-content:space-between;gap:0;background:#fffaf0;border-radius:99px;padding:2px}
+  .site-menu button{padding:6px 4px;font-size:11px}
+  .site-actions{flex-direction:row;justify-self:center;margin:0}
+  .hero{grid-template-columns:1fr;padding:0}
+  .hero-copy{padding:16px}
+  .hero-art{height:auto;border-radius:0}
+  .hero-logo{display:none}
+}

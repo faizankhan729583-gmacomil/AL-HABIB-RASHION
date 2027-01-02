@@ -109,7 +109,10 @@ function printOrderBill(order) {
   <title>AL HABIB STORE - Bill</title>
   <style>
     body{font-family:Arial,sans-serif;color:#18352d;margin:30px auto;max-width:780px;padding:20px}
-    header{text-align:center;border-bottom:3px solid #d5a843;padding-bottom:15px}
+    header{text-align:center;border-bottom:3px solid #e99b20;padding-bottom:15px}
+    .bill-brand-header{background:#fff8e6;border-radius:16px;padding:18px;border-top:7px solid #f47720}
+    .bill-brand-logo{width:112px;height:112px;object-fit:contain;display:block;margin:0 auto 8px}
+    .bill-brand-header h1{color:#075b42;margin:4px 0}
     h1{color:#075b48;margin-bottom:5px}
     .muted{color:#65756e;font-size:13px}
     .details{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:22px 0}
@@ -124,7 +127,8 @@ function printOrderBill(order) {
     @media print{body{margin:0 auto;padding:10px}.print-btn{display:none}}
     @media(max-width:550px){.details{grid-template-columns:1fr}}
   </style></head><body>
-  <header>
+  <header class="bill-brand-header">
+    <img src="${window.location.origin}/al-habib-logo.png" alt="AL HABIB STORE logo" class="bill-brand-logo">
     <h1>AL HABIB STORE</h1>
     <b>Everything You Need, All in One Place</b>
     <p class="muted">Presented by IBRAHIM RICE TRADERS</p>
@@ -157,7 +161,14 @@ function printOrderBill(order) {
   </body></html>`);
   win.document.close();
   win.focus();
-  setTimeout(() => win.print(), 500);
+  const billLogo = win.document.querySelector('.bill-brand-logo');
+  const printReady = () => win.setTimeout(() => win.print(), 350);
+  if (billLogo && !billLogo.complete) {
+    billLogo.onload = printReady;
+    billLogo.onerror = printReady;
+  } else {
+    printReady();
+  }
 }
 
 const PRODUCT_CATALOG = [
@@ -1072,6 +1083,43 @@ function App() {
     </main>
   );
 
+  async function openHistory(o) {
+    setPage('tracking'); setTrackingResult(null); setTrackingError('');
+    setTrackingCode(o.code); setTrackingMobile(o.mobile);
+    const {data,error} = await supabase.rpc('track_customer_order',{p_tracking_code:o.code,p_mobile:o.mobile});
+    if(data?.found) setTrackingResult(data);
+    else setTrackingError(error ? error.message : 'Order nahi mila.');
+  }
+
+  if(page==='offers') return (
+    <main className="wrap">
+      <section className="form">
+        <button onClick={()=>setPage('store')}>← Back to Store</button>
+        <h2>🏷️ Offers</h2>
+        <p>Agar aapke paas <b>promo code</b> hai to Cart mein likh kar discount lein.</p>
+        <h3>Rashan Packages</h3>
+        <p>Mahine ka rashan tayyar package mein mangwayein.</p>
+        <button className="primary" onClick={()=>{
+          setPage('store'); setCartOpen(false); setSearchTerm(''); setCartMode('rashan'); setCustomize(false);
+          window.setTimeout(()=>document.getElementById('shop')?.scrollIntoView({behavior:'smooth'}),100);
+        }}>Packages dekhein</button>
+      </section>
+    </main>
+  );
+
+  if(page==='account') return (
+    <main className="wrap">
+      <section className="form">
+        <button onClick={()=>setPage('store')}>← Back to Store</button>
+        <h2>👤 Mera Account</h2>
+        <p>Is phone se kiye gaye orders yahan mehfooz rehte hain. Alag login ki zaroorat nahi.</p>
+        <p>❤️ Pasandeeda items: <b>{favourites.length}</b></p>
+        <OrderHistory onOpen={openHistory}/>
+        <button onClick={()=>{setPage('policy');window.scrollTo(0,0);}}>Return Policy & Contact</button>
+      </section>
+    </main>
+  );
+
   if(page==='tracking') return (
     <main className="wrap">
       <header>
@@ -1531,17 +1579,14 @@ function App() {
 
   return (
     <main className="wrap shop">
-      <div className="topbar">
-        <div className="topbar-row">
-          <div>
-            <div className="brand">AL HABIB STORE</div>
-            <small>Ibrahim Rice Traders</small>
-          </div>
-          <button type="button" className="help-button" onClick={()=>sendWhatsAppBackup(true)}>
-            WhatsApp Help
-          </button>
+      <header className="site-header">
+        <img className="site-logo" src="/al-habib-logo-web.webp" alt="AL HABIB STORE logo"/>
+        <div className="site-title">
+          <div className="site-name">AL HABIB STORE</div>
+          <div className="site-tag">Everything You Need, All in One Place</div>
+          <span className="site-pill">Presented by IBRAHIM RICE TRADERS</span>
         </div>
-        <input className="search" aria-label="Search products" placeholder="🔍 Aata, daal, chawal dhoondein..."
+        <input className="site-search" aria-label="Search products" placeholder="🔍 Aata, daal, chawal dhoondein..."
           value={searchTerm}
           onChange={e=>{
             setSearchTerm(e.target.value);
@@ -1549,20 +1594,36 @@ function App() {
             setCartOpen(false);
             setCartMode('normal');
           }}/>
-      </div>
+        <nav className="site-menu" aria-label="Store menu">
+          <button type="button" onClick={goHome}>🏠 Home</button>
+          <button type="button" onClick={()=>{
+            goHome();
+            window.setTimeout(()=>document.getElementById('shop')?.scrollIntoView({behavior:'smooth'}),100);
+          }}>🛒 Shop</button>
+          <button type="button" onClick={()=>{setPage('offers');window.scrollTo(0,0);}}>🏷️ Offers</button>
+          <button type="button" onClick={()=>setPage('tracking')}>📋 Orders</button>
+          <button type="button" onClick={()=>{setPage('account');window.scrollTo(0,0);}}>👤 Account</button>
+        </nav>
+        <div className="site-actions">
+          <button type="button" className="site-wa" onClick={()=>sendWhatsAppBackup(true)}>WhatsApp Help</button>
+          <InstallButton/>
+        </div>
+      </header>
 
       {!cartOpen && !searchTerm && (
         <>
-          <InstallButton/>
-          <section className="banner">
-            <div>
-              <h1>Ghar ka Rashan, Ghar tak</h1>
-              <p>Everything You Need, All in One Place</p>
+          <section className="hero">
+            <div className="hero-copy">
+              <span className="hero-kicker">WELCOME TO AL HABIB STORE</span>
+              <h1>Ghar ka Rashan,<br/>Ghar tak!</h1>
+              <p>Quality Products • Best Prices • Fast Delivery</p>
               <button type="button" onClick={()=>{setCartMode('rashan');setCustomize(false);}}>
-                Rashan Packages dekhein
+                Rashan Packages dekhein →
               </button>
+              <small>Presented by IBRAHIM RICE TRADERS</small>
             </div>
-            <span aria-hidden="true">🛒</span>
+            <img className="hero-art" src="/al-habib-banner-web.webp" alt="Atta, rice, oil, pulses and vegetables"/>
+            <img className="hero-logo" src="/al-habib-logo-web.webp" alt=""/>
           </section>
 
           {lastOrder && (
@@ -1596,7 +1657,7 @@ function App() {
       )}
 
       {!cartOpen && (
-        <section className="mode-choices">
+        <section className="mode-choices" id="shop">
           <button className={cartMode==='rashan'?'mode-active':''}
             onClick={()=>{setCartMode('rashan');setCustomize(false);}}>
             🌾 Rashan Package

@@ -147,12 +147,20 @@ export function InstallButton() {
     window.addEventListener('alhabib-installable',show);
     return ()=>window.removeEventListener('alhabib-installable',show);
   },[]);
-  if(!ready) return null;
-  return <button type="button" className="primary" onClick={async()=>{
-    await installEvent.prompt();
-    installEvent = null;
-    setReady(false);
-  }}>📲 AL HABIB App install karein</button>;
+  // Installed app ke andar button ki zaroorat nahi.
+  if(window.matchMedia('(display-mode: standalone)').matches) return null;
+
+  return <button type="button" className="install-app-button" onClick={async()=>{
+    if(installEvent){
+      await installEvent.prompt();
+      installEvent = null;
+      setReady(false);
+    } else if(/iphone|ipad|ipod/i.test(navigator.userAgent)) {
+      alert('iPhone par: Safari mein Share button dabayein, phir "Add to Home Screen" chunein.');
+    } else {
+      alert('Install karne ke liye Chrome menu ⋮ kholein aur "Install app" ya "Add to Home screen" chunein.');
+    }
+  }}>📲 Download App</button>;
 }
 
 // Tracking page: Pending order cancel karna aur delivery ke baad rating.
