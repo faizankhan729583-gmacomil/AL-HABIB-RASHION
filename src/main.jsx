@@ -2,6 +2,7 @@ import React, {useEffect, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {supabase} from './supabase';
 import NotifyButton from './NotifyButton';
+import {ProductCard, groupSizes, PromoAdmin, SalesReport, InstallButton} from './Extras';
 import './style.css';
 
 const contacts = [
@@ -307,6 +308,9 @@ function App() {
   const [password,setPassword] = useState('');
   const [message,setMessage] = useState('');
   const [orderPlaced,setOrderPlaced] = useState(false);
+  const [promo,setPromo] = useState('');
+  const [discount,setDiscount] = useState(0);
+  const [promoNote,setPromoNote] = useState('');
   const [deliveryTime,setDeliveryTime] = useState('Jitni jaldi ho sake');
   const [lastOrder,setLastOrder] = useState(()=>{
     try { return JSON.parse(localStorage.getItem('alhabib_last_order') || 'null'); } catch { return null; }
@@ -360,6 +364,9 @@ function App() {
   },[]);
 
   useEffect(()=>{ loadStore(); },[]);
+
+  // Cart badle to discount dobara check karna hoga.
+  useEffect(()=>{ setDiscount(0); setPromoNote(''); },[qty,promo,cartMode]);
 
   // Admin login sirf link ke aakhir mein #admin lagane se khulta hai.
   useEffect(()=>{
@@ -586,6 +593,13 @@ function App() {
     setProductImageFile(null);
     setProductImagePreview('');
     window.scrollTo(0,0);
+  }
+
+  async function toggleStock(p) {
+    const {error} = await supabase.from('products').update({in_stock:p.in_stock===false}).eq('id',p.id);
+    setMessage(error ? error.message : 'Stock update ho gaya');
+    await loadAdminData();
+    await loadStore();
   }
 
   async function deleteProduct(id) {
@@ -881,7 +895,8 @@ function App() {
         p_delivery_instructions:['Delivery time: '+deliveryTime,deliveryInstructions,note].filter(Boolean).join(' | '),
         p_order_type:cartMode,
         p_payment_method:paymentMethod,
-        p_items:items.map(i=>({product_id:i.product_id,quantity:i.quantity}))
+        p_items:items.map(i=>({product_id:i.product_id,quantity:i.quantity})),
+        ...(promo.trim() && cartMode==='normal' ? {p_promo:promo.trim()} : {})
       });
       if(error) {
         alert('Order save nahi hua: '+error.message);
@@ -890,6 +905,7 @@ function App() {
 
       const newTrackingCode = created.tracking_code;
       setOrderPlaced(true);
+      setPromo(''); setDiscount(0); setPromoNote('');
       const saved = {trackingCode:newTrackingCode,mobile:mobile.trim(),mode:cartMode,
         qty:Object.fromEntries(items.map(i=>[i.product_id,i.quantity]))};
       setLastOrder(saved);
@@ -1015,6 +1031,15 @@ function App() {
   }
 
   function goHome() { openGroup('All'); }
+
+  const cartTotal = products.reduce((sum,p)=>sum+(Number(p.price)||0)*(Number(qty[p.id])||0),0);
+
+  async function applyPromo() {
+    const {data,error} = await supabase.rpc('check_promo',{p_code:promo,p_total:cartTotal});
+    const value = Number(data)||0;
+    setDiscount(value);
+    setPromoNote(error ? error.message : value>0 ? 'Rs '+value+' discount lag gaya.' : 'Ye code is order par lagu nahi.');
+  }
 
   function repeatLastOrder() {
     const available = Object.fromEntries(Object.entries(lastOrder.qty)
@@ -1165,6 +1190,8 @@ function App() {
       <NotifyButton role="admin"/>
       <nav className="admin-quick-nav">
         <button onClick={()=>setPage('store')}>View Store</button>
+        <button onClick={()=>document.getElementById('admin-sales')?.scrollIntoView({behavior:'smooth'})}>Sales Report</button>
+        <button onClick={()=>document.getElementById('admin-promos')?.scrollIntoView({behavior:'smooth'})}>Promo Codes</button>
         <button onClick={()=>document.getElementById('admin-product-form')?.scrollIntoView({behavior:'smooth'})}>Add Product</button>
         <button onClick={()=>document.getElementById('admin-packages')?.scrollIntoView({behavior:'smooth'})}>Rashan Packages</button>
         <button onClick={()=>document.getElementById('admin-delivery')?.scrollIntoView({behavior:'smooth'})}>Delivery Areas</button>
@@ -1172,6 +1199,9 @@ function App() {
         <button onClick={()=>document.getElementById('admin-products')?.scrollIntoView({behavior:'smooth'})}>All Products</button>
         <button onClick={()=>document.getElementById('admin-orders')?.scrollIntoView({behavior:'smooth'})}>Customer Orders</button>
       </nav>
+
+      <SalesReport orders={orders}/>
+      <PromoAdmin/>
 
       <section className="form admin-jump-target" id="admin-product-form">
         <h2>{editing?'Edit Product':'Add New Product'}</h2>
@@ -1338,8 +1368,17 @@ function App() {
       <section className="form admin-jump-target" id="admin-products">
         <h2>All Products ({products.length})</h2>
         {products.map(p=><div className="product" key={p.id}>
-          <div><b>{p.name}</b><small>{p.brand_name||''} · {p.description||''} · Rs {p.price}</small></div>
+          <div><b>{p.name}</b><small>{p.brand_name||''} · {p.description||''} · Rs {p.price}{p.in_stock===false?' · OUT OF STOCK':''}</small></div>
           <div className="admin-actions">
+            <button onClick={()=>toggleStock(p)}>{p.in_stock===false?'✅ Stock mein hai':'⛔ Out of stock'}</button>
+            <button onClick={()=>{
+              editProduct(p);
+              setEditing(null);
+              setProductForm({name:p.name||'',category_id:String(p.category_id||''),description:'',
+                brand_name:p.brand_name||'',image_url:p.image_url||'',price:0,is_active:true});
+              setMessage('Naya size: size (jaise 5kg) aur qeemat likh kar save karein.');
+              document.getElementById('admin-product-form')?.scrollIntoView({behavior:'smooth'});
+            }}>➕ Naya size</button>
             <button onClick={()=>editProduct(p)}>Edit</button>
             <button onClick={()=>deleteProduct(p.id)}>Delete</button>
           </div>
@@ -1416,7 +1455,8 @@ function App() {
             </div>
 
             <div style={{marginTop:'15px',textAlign:'right'}}>
-              <p>Products Total: Rs {subtotal}</p>
+              <p>Products Total: Rs {subtotal+(Number(o.discount)||0)}</p>
+              {Number(o.discount)>0 && <p>Promo {o.promo_code}: − Rs {Number(o.discount)}</p>}
               <p>Original Calculated Delivery: Rs {Number(o.calculated_delivery_charge ?? charges)||0}</p>
               <p>Final Delivery Charges: Rs {charges}</p>
               {o.delivery_adjustment_type && o.delivery_adjustment_type!=='none' &&
@@ -1498,6 +1538,7 @@ function App() {
 
       {!cartOpen && !searchTerm && (
         <>
+          <InstallButton/>
           <section className="banner">
             <div>
               <h1>Ghar ka Rashan, Ghar tak</h1>
@@ -1669,6 +1710,13 @@ function App() {
 
               <div className="checkout-total">
                 <h3>Order Summary</h3>
+                {cartMode==='normal' && (
+                  <div className="promo-row">
+                    <input placeholder="Promo code" value={promo} onChange={e=>setPromo(e.target.value.toUpperCase())}/>
+                    <button type="button" disabled={!promo.trim()} onClick={applyPromo}>Lagayein</button>
+                  </div>
+                )}
+                {promoNote && <p>{promoNote}</p>}
 
                 {cartMode==='normal' ? (
                   <>
@@ -1682,8 +1730,11 @@ function App() {
                       Number(deliveryAreas.find(a=>a.area_name===area)?.delivery_charge)||0
                     }</p>
 
+                    {discount>0 && <p>Promo Discount: − Rs {discount.toLocaleString()}</p>}
+
                     <h2>Final Payable: Rs {
                       (
+                        -discount+
                         products.reduce((sum,p)=>
                           sum+(Number(p.price)||0)*(Number(qty[p.id])||0),0
                         )+
@@ -1754,21 +1805,9 @@ function App() {
                 <small>{group.items.length} items</small>
               </h3>
               <div className="products">
-                {group.items.map(p=>(
-                  <article className={'product product-card'+((qty[p.id]||0)>0?' in-cart':'')} key={p.id}>
-                    {p.image_url
-                      ? <img src={p.image_url} alt={p.name} loading="lazy"/>
-                      : <div className="no-image">{group.icon}</div>}
-                    <b>{p.name}</b>
-                    {p.description && <small>{p.description}</small>}
-                    {p.brand_name && <small className="brand-name">{p.brand_name}</small>}
-                    {cartMode==='normal' && <strong>Rs {Number(p.price||0).toLocaleString()}</strong>}
-                    <div className="qty">
-                      <button aria-label={'Remove '+p.name} onClick={()=>changeQty(p.id,-1)}>−</button>
-                      <strong>{qty[p.id]||0}</strong>
-                      <button aria-label={'Add '+p.name} onClick={()=>changeQty(p.id,1)}>+</button>
-                    </div>
-                  </article>
+                {groupSizes(group.items).map(sizes=>(
+                  <ProductCard key={sizes[0].id} sizes={sizes} icon={group.icon}
+                    qty={qty} changeQty={changeQty} showPrice={cartMode==='normal'}/>
                 ))}
               </div>
             </section>
