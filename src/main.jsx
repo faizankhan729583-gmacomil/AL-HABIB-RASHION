@@ -2,7 +2,8 @@ import React, {useEffect, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {supabase} from './supabase';
 import NotifyButton from './NotifyButton';
-import {ProductCard, groupSizes, PromoAdmin, SalesReport, InstallButton} from './Extras';
+import {ProductCard, groupSizes, PromoAdmin, SalesReport, InstallButton,
+  OrderActions, OrderHistory, rememberOrder, useFavourites, riderLink} from './Extras';
 import './style.css';
 
 const contacts = [
@@ -309,6 +310,7 @@ function App() {
   const [message,setMessage] = useState('');
   const [orderPlaced,setOrderPlaced] = useState(false);
   const [promo,setPromo] = useState('');
+  const [favourites,toggleFavourite] = useFavourites();
   const [discount,setDiscount] = useState(0);
   const [promoNote,setPromoNote] = useState('');
   const [deliveryTime,setDeliveryTime] = useState('Jitni jaldi ho sake');
@@ -909,6 +911,7 @@ function App() {
       const saved = {trackingCode:newTrackingCode,mobile:mobile.trim(),mode:cartMode,
         qty:Object.fromEntries(items.map(i=>[i.product_id,i.quantity]))};
       setLastOrder(saved);
+      rememberOrder(newTrackingCode,mobile.trim());
       try { localStorage.setItem('alhabib_last_order',JSON.stringify(saved)); } catch {}
 
       const {data:trackingData,error:trackingLookupError} = await supabase.rpc('track_customer_order',{
@@ -1112,6 +1115,13 @@ function App() {
 
         {trackingError && <p className="tracking-error">{trackingError}</p>}
 
+        {!trackingResult && <OrderHistory onOpen={async o=>{
+          setTrackingCode(o.code); setTrackingMobile(o.mobile); setTrackingError('');
+          const {data,error} = await supabase.rpc('track_customer_order',{p_tracking_code:o.code,p_mobile:o.mobile});
+          if(data?.found) setTrackingResult(data);
+          else setTrackingError(error ? error.message : 'Order nahi mila.');
+        }}/>}
+
         {trackingResult && (
           <div className="tracking-result">
             <h3>Order Details</h3>
@@ -1145,6 +1155,8 @@ function App() {
             </button>
             <NotifyButton key={trackingResult.tracking_code} role="customer"
               trackingCode={trackingResult.tracking_code} mobile={trackingMobile}/>
+            <OrderActions key={'a'+trackingResult.tracking_code} order={trackingResult} mobile={trackingMobile}
+              onCancelled={()=>setTrackingResult(r=>r && {...r,status:'Cancelled'})}/>
           </div>
         )}
       </section>
@@ -1474,6 +1486,9 @@ function App() {
               <button onClick={()=>adjustDeliveryCharge(o,'custom')}>Custom Charge</button>
             </div>
 
+            {o.rating && <p><b>Customer rating:</b> {'⭐'.repeat(o.rating)} {o.feedback}</p>}
+            <button type="button" onClick={()=>window.open(riderLink(o),'_blank','noopener')}>🛵 Rider ko WhatsApp karein</button>
+
             <label>Order Status:</label>
             <select value={o.status||'Pending'} onChange={e=>updateOrder(o.id,e.target.value)}>
               <option>Pending</option>
@@ -1798,7 +1813,11 @@ function App() {
             </div>
           )}
 
-          {shownGroups.map(group=>(
+          {(shownGroups.length>1 ? [
+            ...(favourites.length ? [{name:'Pasandeeda',icon:'❤️',
+              items:visibleProducts.filter(p=>groupSizes(visibleProducts).some(g=>favourites.includes(g[0].id) && g.includes(p)))}] : []),
+            ...shownGroups
+          ] : shownGroups).filter(g=>g.items.length).map(group=>(
             <section className="category-section" key={group.name}>
               <h3 className="category-title">
                 <span>{group.icon}</span> {group.name}
@@ -1807,7 +1826,8 @@ function App() {
               <div className="products">
                 {groupSizes(group.items).map(sizes=>(
                   <ProductCard key={sizes[0].id} sizes={sizes} icon={group.icon}
-                    qty={qty} changeQty={changeQty} showPrice={cartMode==='normal'}/>
+                    qty={qty} changeQty={changeQty} showPrice={cartMode==='normal'}
+                    favourites={favourites} toggleFavourite={toggleFavourite}/>
                 ))}
               </div>
             </section>

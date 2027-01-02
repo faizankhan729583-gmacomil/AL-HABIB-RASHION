@@ -4,7 +4,7 @@ import {supabase} from './supabase';
 const rs = n => 'Rs ' + Math.round(Number(n)||0).toLocaleString('en-PK');
 
 // Ek hi naam ke products ek card mein, size dropdown ke saath.
-export function ProductCard({sizes, icon, qty, changeQty, showPrice}) {
+export function ProductCard({sizes, icon, qty, changeQty, showPrice, favourites=[], toggleFavourite}) {
   const [chosen,setChosen] = useState(null);
   const p = sizes.find(x=>x.id===chosen) || sizes.find(x=>(qty[x.id]||0)>0)
     || sizes.find(x=>x.in_stock!==false) || sizes[0];
@@ -15,6 +15,10 @@ export function ProductCard({sizes, icon, qty, changeQty, showPrice}) {
       {p.image_url
         ? <img src={p.image_url} alt={p.name} loading="lazy"/>
         : <div className="no-image">{icon}</div>}
+      {toggleFavourite && (
+        <button type="button" className="fav" aria-label={'Pasandeeda '+p.name} aria-pressed={favourites.includes(sizes[0].id)}
+          onClick={()=>toggleFavourite(sizes[0].id)}>{favourites.includes(sizes[0].id)?'❤️':'🤍'}</button>
+      )}
       <b>{p.name}</b>
       {sizes.length>1 ? (
         <select aria-label={p.name+' size'} value={p.id}
@@ -149,4 +153,95 @@ export function InstallButton() {
     installEvent = null;
     setReady(false);
   }}>📲 AL HABIB App install karein</button>;
+}
+
+// Tracking page: Pending order cancel karna aur delivery ke baad rating.
+export function OrderActions({order, mobile, onCancelled}) {
+  const [rating,setRating] = useState(5);
+  const [feedback,setFeedback] = useState('');
+  const [note,setNote] = useState('');
+  const [busy,setBusy] = useState(false);
+  const args = {p_tracking_code:order.tracking_code, p_mobile:mobile.trim()};
+
+  async function call(name, params, success, failure, after) {
+    setBusy(true);
+    const {data,error} = await supabase.rpc(name,params);
+    setBusy(false);
+    setNote(error ? error.message : data ? success : failure);
+    if(data && after) after();
+  }
+
+  return (
+    <div>
+      {order.status==='Pending' && order.payment_status!=='Paid' && (
+        <button type="button" disabled={busy} onClick={()=>{
+          if(window.confirm('Kya aap ye order cancel karna chahte hain?'))
+            call('cancel_customer_order',args,'Order cancel ho gaya.','Ye order ab cancel nahi ho sakta.',onCancelled);
+        }}>❌ Order cancel karein</button>
+      )}
+      {(order.status==='Delivered' || order.status==='Completed') && (
+        <form onSubmit={e=>{
+          e.preventDefault();
+          call('rate_customer_order',{...args,p_rating:rating,p_feedback:feedback},
+            'Shukriya! Aapki rating mil gayi.','Is order ki rating pehle di ja chuki hai.');
+        }}>
+          <label>Hamari service kaisi thi?</label>
+          <select value={rating} onChange={e=>setRating(Number(e.target.value))}>
+            {[5,4,3,2,1].map(n=><option key={n} value={n}>{'⭐'.repeat(n)}</option>)}
+          </select>
+          <textarea maxLength="500" placeholder="Koi mashwara? (optional)" value={feedback} onChange={e=>setFeedback(e.target.value)}/>
+          <button className="primary" disabled={busy}>Rating bhejein</button>
+        </form>
+      )}
+      {note && <p className="notice">{note}</p>}
+    </div>
+  );
+}
+
+const read = key => {
+  try { const v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; }
+  catch { return []; }
+};
+const write = (key,value) => { try { localStorage.setItem(key,JSON.stringify(value)); } catch {} };
+
+export const rememberOrder = (code,mobile) => write('alhabib_orders',
+  [{code,mobile,date:Date.now()},...read('alhabib_orders').filter(o=>o.code!==code)].slice(0,10));
+
+export function OrderHistory({onOpen}) {
+  const orders = read('alhabib_orders');
+  if(!orders.length) return null;
+  return (
+    <div>
+      <h3>Is phone se kiye gaye orders</h3>
+      {orders.map(o=><div className="package-admin-row" key={o.code}>
+        <span><b>{o.code}</b><small>{new Date(o.date).toLocaleDateString('en-GB')}</small></span>
+        <button type="button" onClick={()=>onOpen(o)}>Dekhein</button>
+      </div>)}
+    </div>
+  );
+}
+
+export function useFavourites() {
+  const [ids,setIds] = useState(()=>read('alhabib_favourites'));
+  const toggle = id => setIds(old=>{
+    const next = old.includes(id) ? old.filter(x=>x!==id) : [...old,id];
+    write('alhabib_favourites',next);
+    return next;
+  });
+  return [ids,toggle];
+}
+
+export function riderLink(o) {
+  const due = o.payment_status==='Paid' ? 'Paid (kuch nahi lena)'
+    : o.order_type!=='normal' && !(Number(o.total)>0) ? 'Raqam store se confirm karein'
+    : rs((Number(o.total)||0)+(Number(o.delivery_charges)||0));
+  return 'https://wa.me/?text='+encodeURIComponent([
+    'DELIVERY: '+(o.tracking_code||o.id),
+    'Customer: '+o.customer_name+' - '+o.mobile,
+    'Address: '+[o.house_number,o.street,o.area,o.delivery_address].filter(Boolean).join(', '),
+    'Instructions: '+(o.delivery_instructions||'-'),
+    'Wasool karna hai: '+due,
+    '',
+    ...(o.items||[]).map(i=>'- '+i.name+(i.description?' ('+i.description+')':'')+' x '+i.quantity)
+  ].join('\n'));
 }
